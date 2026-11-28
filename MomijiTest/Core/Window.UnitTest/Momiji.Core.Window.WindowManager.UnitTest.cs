@@ -38,6 +38,7 @@ public partial class WindowManagerUnitTest
             services.AddSingleton<IDispatcherQueueSynchronizationContext, DummyDispatcherQueueSynchronizationContext>();
             services.AddSingleton<IWindowProcedure, DummyWindowProcedure>();
             services.AddSingleton<IWindowFunction, DummyWindowFunction>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClass, DummyWindowClass>();
             services.AddSingleton<IWindowClassManager, DummyWindowClassManager>();
@@ -79,16 +80,6 @@ public partial class WindowManagerUnitTest
         public nint FunctionPointer => throw new NotImplementedException();
 
         public nint SubFunctionPointer => throw new NotImplementedException();
-
-        public event IWindowProcedure.WindowMessageEventHandler? OnWindowMessage;
-        public event IWindowProcedure.OnThreadMessageEventHandler? OnThreadMessage;
-
-        public void DispatchMessage() => throw new NotImplementedException();
-        public void Dispose()
-        {
-        }
-
-        public void ThrowIfOccurredInWndProc() => throw new NotImplementedException();
     }
 
     private partial class DummyWindowFunction : IWindowFunction

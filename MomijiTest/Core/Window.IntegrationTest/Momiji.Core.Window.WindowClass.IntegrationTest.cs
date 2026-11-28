@@ -92,21 +92,16 @@ public partial class WindowClassIntegrationTest
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger<WindowClassIntegrationTest>();
         var proc = host.Services.GetRequiredService<IWindowProcedure>();
+        var handler = host.Services.GetRequiredService<IWindowMessageHandler>();
 
         using var clazz = new WindowClass(
             loggerFactory,
             proc
         );
 
-
-        proc.OnWindowMessage += (hwnd, message) =>
+        handler.OnWindowMessage += (hwnd, message) =>
         {
             logger.LogInformation($"Åöthread:[{Environment.CurrentManagedThreadId:X}] OnWindowMessage {hwnd:X} {message}");
-        };
-
-        proc.OnThreadMessage += (message) =>
-        {
-            logger.LogInformation($"Åöthread:[{Environment.CurrentManagedThreadId:X}] OnThreadMessage {message}");
         };
 
         using var windowClass = new WindowClass(loggerFactory, proc);

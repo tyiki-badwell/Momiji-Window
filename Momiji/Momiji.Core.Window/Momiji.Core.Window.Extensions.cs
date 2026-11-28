@@ -160,10 +160,12 @@ public static class IHostBuilderExtensions
             services.AddScoped<IDispatcherQueueTaskExecutor, DispatcherQueueTaskExecutor>();
             services.AddScoped<IWindowMap, WindowMap>();
             services.AddScoped<IWindowManager, WindowManager>();
-            services.AddScoped<IWindowProcedure, WindowProcedure>();
+            services.AddScoped<IWindowMessageHandler, WindowMessageHandler>();
+            services.AddScoped<IWindowDispatcher, WindowDispatcher>();
             services.AddScoped<IWindowFunction, WindowFunction>();
             services.AddScoped<IWindowFactory, WindowFactory>();
             services.AddScoped<IWindowClassManager, WindowClassManager>();
+            services.AddScoped<IWindowProcedure, WindowProcedure>();
 
             services.AddTransient<IWindowClass, WindowClass>();
         });

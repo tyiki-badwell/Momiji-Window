@@ -168,7 +168,9 @@ public partial class UIThreadUnitTest
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy0>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -192,7 +194,9 @@ public partial class UIThreadUnitTest
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy1>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -216,7 +220,9 @@ public partial class UIThreadUnitTest
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy2>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -240,7 +246,9 @@ public partial class UIThreadUnitTest
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy3>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -264,7 +272,9 @@ public partial class UIThreadUnitTest
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy258>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -288,7 +298,9 @@ public partial class UIThreadUnitTest
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummyNoEmpty>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy0>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -310,7 +322,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -322,7 +334,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -341,7 +353,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -353,7 +365,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -370,7 +382,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -382,7 +394,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -406,7 +418,7 @@ public partial class UIThreadUnitTest
                 var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
                 var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
                 var windowManager = host.Services.GetRequiredService<IWindowManager>();
-                var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+                var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
                 var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
                 var windowMap = host.Services.GetRequiredService<IWindowMap>();
                 var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -418,7 +430,7 @@ public partial class UIThreadUnitTest
                     dispatcherQueueTaskExecutor,
                     context,
                     windowManager,
-                    windowProcedure,
+                    windowDispatcher,
                     windowFunction,
                     windowMap,
                     onUnhandledExceptionHandler
@@ -443,7 +455,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -455,7 +467,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -474,7 +486,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -486,7 +498,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -528,7 +540,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -540,7 +552,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -570,7 +582,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -582,7 +594,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -612,7 +624,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -624,7 +636,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -662,7 +674,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -674,7 +686,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -704,7 +716,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -716,7 +728,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -746,7 +758,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -758,7 +770,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -789,7 +801,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
@@ -801,7 +813,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -832,7 +844,7 @@ public partial class UIThreadUnitTest
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
         var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
@@ -845,7 +857,7 @@ public partial class UIThreadUnitTest
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
             windowMap,
             onUnhandledExceptionHandler
@@ -896,7 +908,7 @@ public partial class UIThreadUnitTest
             var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
             var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
             var windowManager = host.Services.GetRequiredService<IWindowManager>();
-            var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+            var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
             var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
             var windowMap = host.Services.GetRequiredService<IWindowMap>();
             var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
@@ -909,7 +921,7 @@ public partial class UIThreadUnitTest
                 dispatcherQueueTaskExecutor,
                 context,
                 windowManager,
-                windowProcedure,
+                windowDispatcher,
                 windowFunction,
                 windowMap,
                 onUnhandledExceptionHandler

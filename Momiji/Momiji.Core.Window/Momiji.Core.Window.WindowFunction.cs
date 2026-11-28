@@ -74,21 +74,20 @@ internal sealed partial class WindowFunction : IWindowFunction
 {
     private readonly ILogger<WindowFunction> _logger;
     private readonly IUIThreadActivator _uiThreadActivator;
-
-    private readonly IWindowProcedure _windowProcedure;
+    private readonly IWindowMessageHandler _windowMessageHandler;
     public WindowFunction(
         ILogger<WindowFunction> logger,
         IUIThreadActivator uiThreadActivator,
-        IWindowProcedure windowProcedure
+        IWindowMessageHandler windowMessageHandler
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(uiThreadActivator);
-        ArgumentNullException.ThrowIfNull(windowProcedure);
+        ArgumentNullException.ThrowIfNull(windowMessageHandler);
 
         _logger = logger;
         _uiThreadActivator = uiThreadActivator;
-        _windowProcedure = windowProcedure;
+        _windowMessageHandler = windowMessageHandler;
     }
 
     public void Setup()
@@ -321,7 +320,7 @@ internal sealed partial class WindowFunction : IWindowFunction
             var error = new Win32Exception(lastError);
             _logger.LogWithHWndAndError(LogLevel.Error, "CreateWindowEx result", hWindow, error.ToString(), Environment.CurrentManagedThreadId);
 
-            _windowProcedure.ThrowIfOccurredInWndProc();
+            _windowMessageHandler.ThrowIfOccurredInWndProc();
             throw error;
         }
         else

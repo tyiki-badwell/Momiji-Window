@@ -34,7 +34,7 @@ internal sealed partial class UIThread : IUIThreadInternal
     private readonly IWindowManager _windowManager;
     public IWindowManager WindowManager => _windowManager;
 
-    private readonly IWindowProcedure _windowProcedure;
+    private readonly IWindowDispatcher _windowDispatcher;
     private readonly IWindowFunction _windowFunction;
     private readonly IWindowMap _windowMap;
     private readonly IOnUnhandledExceptionHandler _onUnhandledExceptionHandler;
@@ -46,7 +46,7 @@ internal sealed partial class UIThread : IUIThreadInternal
         IDispatcherQueueTaskExecutor dispatcherQueueTaskExecutor,
         IDispatcherQueueSynchronizationContext dispatcherQueueSynchronizationContext,
         IWindowManager windowManager,
-        IWindowProcedure windowProcedure,
+        IWindowDispatcher windowDispatcher,
         IWindowFunction windowFunction,
         IWindowMap windowMap,
         IOnUnhandledExceptionHandler onUnhandledExceptionHandler
@@ -58,7 +58,7 @@ internal sealed partial class UIThread : IUIThreadInternal
         ArgumentNullException.ThrowIfNull(dispatcherQueueTaskExecutor);
         ArgumentNullException.ThrowIfNull(dispatcherQueueSynchronizationContext);
         ArgumentNullException.ThrowIfNull(windowManager);
-        ArgumentNullException.ThrowIfNull(windowProcedure);
+        ArgumentNullException.ThrowIfNull(windowDispatcher);
         ArgumentNullException.ThrowIfNull(windowFunction);
         ArgumentNullException.ThrowIfNull(windowMap);
         ArgumentNullException.ThrowIfNull(onUnhandledExceptionHandler);
@@ -74,7 +74,7 @@ internal sealed partial class UIThread : IUIThreadInternal
         _dispatcherQueueTaskExecutor = dispatcherQueueTaskExecutor;
         //RTWorkQueueManager = new(configuration, _loggerFactory);
         _windowManager = windowManager;
-        _windowProcedure = windowProcedure;
+        _windowDispatcher = windowDispatcher;
         _windowFunction = windowFunction;
         _windowMap = windowMap;
 
@@ -283,7 +283,7 @@ internal sealed partial class UIThread : IUIThreadInternal
                 {
                     //ウインドウメッセージキューのディスパッチ
                     _logger.LogWithLine(LogLevel.Trace, "MsgWaitForMultipleObjectsEx comes window message.", Environment.CurrentManagedThreadId);
-                    _windowProcedure.DispatchMessage();
+                    _windowDispatcher.DispatchMessage();
                     continue;
                 }
                 else if (res == 0) // WAIT_OBJECT_0

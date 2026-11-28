@@ -12,7 +12,7 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
     private bool _disposed;
 
     private readonly ILogger<WindowManager> _logger;
-    private readonly IWindowProcedure _windowProcedure;
+    private readonly IWindowMessageHandler _windowMessageHandler;
     private readonly IDispatcherQueueSynchronizationContext _dispatcherQueueSynchronizationContext;
     private readonly IWindowMap _windowMap;
     private readonly IWindowFactory _windowFactory;
@@ -21,14 +21,14 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
     public WindowManager(
         ILogger<WindowManager> logger,
         IWindowMap windowMap,
-        IWindowProcedure windowProcedure,
+        IWindowMessageHandler windowMessageHandler,
         IWindowFactory windowFactory,
         IDispatcherQueueSynchronizationContext dispatcherQueueSynchronizationContext
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(windowMap);
-        ArgumentNullException.ThrowIfNull(windowProcedure);
+        ArgumentNullException.ThrowIfNull(windowMessageHandler);
         ArgumentNullException.ThrowIfNull(windowFactory);
         ArgumentNullException.ThrowIfNull(dispatcherQueueSynchronizationContext);
 
@@ -39,9 +39,8 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
         _windowMap = windowMap;
         _windowFactory = windowFactory;
 
-        _windowProcedure = windowProcedure;
-        _windowProcedure.OnWindowMessage += OnWindowMessage;
-        _windowProcedure.OnThreadMessage += OnThreadMessage;
+        _windowMessageHandler = windowMessageHandler;
+        _windowMessageHandler.OnWindowMessage += OnWindowMessage;
     }
 
     ~WindowManager()
@@ -67,8 +66,7 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
         {
             _logger.LogWithLine(LogLevel.Information, "disposing", Environment.CurrentManagedThreadId);
 
-            _windowProcedure.OnWindowMessage -= OnWindowMessage;
-            _windowProcedure.OnThreadMessage -= OnThreadMessage;
+            _windowMessageHandler.OnWindowMessage -= OnWindowMessage;
         }
     }
 
@@ -96,16 +94,6 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
             _logger.LogWithLine(LogLevel.Error, e, "Initialize failed.", Environment.CurrentManagedThreadId);
             throw;
         }
-    }
-
-    private void OnThreadMessage(IWindowManager.IMessage message)
-    {
-        _logger.LogWithMsg(LogLevel.Trace, "OnThreadMessage", User32.HWND.None, message, Environment.CurrentManagedThreadId);
-
-        using var switchContext = new DispatcherQueueSynchronizationContextScope(_dispatcherQueueSynchronizationContext, _logger);
-
-        //TODO スレッドメッセージ用の処理
-
     }
 
     private void OnWindowMessage(User32.HWND hwnd, IWindowManager.IMessage message)
