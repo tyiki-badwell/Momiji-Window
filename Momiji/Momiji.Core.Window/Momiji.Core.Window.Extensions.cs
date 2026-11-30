@@ -155,6 +155,7 @@ public static class IHostBuilderExtensions
 
             services.AddScoped<IUIThreadInternal, UIThread>();
             services.AddScoped<IUIThreadActivator, UIThreadActivator>();
+            services.AddScoped<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddScoped<IDispatcherQueue, DispatcherQueue>();
             services.AddScoped<IDispatcherQueueSynchronizationContext, DispatcherQueueSynchronizationContext>();
             services.AddScoped<IDispatcherQueueTaskExecutor, DispatcherQueueTaskExecutor>();

@@ -1,4 +1,5 @@
-﻿using System.Runtime.ExceptionServices;
+﻿using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
 using Momiji.Internal.Window;
 using User32 = Momiji.Interop.User32.NativeMethods;
@@ -70,7 +71,7 @@ internal sealed partial class WindowMessageHandler : IWindowMessageHandler
 
     public event IWindowMessageHandler.WindowMessageEventHandler? OnWindowMessage;
     public event IWindowMessageHandler.OnThreadMessageEventHandler? OnThreadMessage;
-    private readonly Stack<Exception> _wndProcExceptionStack = [];
+    private readonly ConcurrentStack<Exception> _wndProcExceptionStack = [];
 
     public WindowMessageHandler(
         ILogger<WindowMessageHandler> logger
@@ -130,18 +131,23 @@ internal sealed partial class WindowMessageHandler : IWindowMessageHandler
         {
             _logger.LogWithLine(LogLevel.Trace, $"ThrowIfOccurredInWndProc [count:{_wndProcExceptionStack.Count}]", Environment.CurrentManagedThreadId);
         }
-        lock (_wndProcExceptionStack)
+
+        if (_wndProcExceptionStack.IsEmpty)
         {
-            if (_wndProcExceptionStack.Count == 1)
-            {
-                ExceptionDispatchInfo.Throw(_wndProcExceptionStack.Pop());
-            }
-            else if (_wndProcExceptionStack.Count > 1)
-            {
-                var aggregateException = new AggregateException(_wndProcExceptionStack);
-                _wndProcExceptionStack.Clear();
-                throw aggregateException;
-            }
+            return;
+        }
+
+        var exceptions = new Exception[_wndProcExceptionStack.Count];
+
+        _wndProcExceptionStack.TryPopRange(exceptions);
+
+        if (exceptions.Length == 1)
+        {
+            ExceptionDispatchInfo.Throw(exceptions[0]);
+        }
+        else if (exceptions.Length > 1)
+        {
+            throw new AggregateException(exceptions);
         }
     }
 }

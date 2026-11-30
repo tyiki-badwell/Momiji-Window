@@ -10,12 +10,11 @@ namespace Momiji.Core.Window;
 
 internal interface IWindowMap
 {
-    void CloseAll();
-    void ForceClose();
     bool IsEmpty { get; }
     void Add(IWindowInternal window);
     void Remove(IWindowInternal window);
     bool FindWindow(User32.HWND hwnd, [MaybeNullWhen(false)] out IWindowInternal window);
+    IReadOnlyCollection<IWindowInternal> GetSnapshot();
     ValueTask<TResult> EnqueueAsync<TResult>(Func<IWindowInternal, TResult> item, IWindowInternal window);
     bool TryGetWindow(User32.HWND hwnd, [MaybeNullWhen(false)] out IWindowInternal window);
     int GenerateChildId(IWindowInternal window);
@@ -27,13 +26,13 @@ internal sealed partial class WindowMap : IWindowMap, IDisposable
     private bool _disposed;
 
     private readonly ILogger<WindowMap> _logger;
-
-    private readonly IUIThreadActivator _uiThreadActivator;
     private readonly IDispatcherQueue _dispatcherQueue;
 
     public bool IsEmpty => _windowMap.IsEmpty;
 
     private readonly ConcurrentDictionary<User32.HWND, IWindowInternal> _windowMap = [];
+    public IReadOnlyCollection<IWindowInternal> GetSnapshot() => _windowMap.Values.ToList().AsReadOnly();
+
     private readonly ConcurrentStack<IWindowInternal> _windowStack = [];
 
     private readonly ConcurrentDictionary<int, WeakReference<IWindowInternal>> _childIdMap = [];
@@ -42,18 +41,13 @@ internal sealed partial class WindowMap : IWindowMap, IDisposable
     
     public WindowMap(
         ILogger<WindowMap> logger,
-        IUIThreadActivator uiThreadActivator,
         IDispatcherQueue dispatcherQueue
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(uiThreadActivator);
         ArgumentNullException.ThrowIfNull(dispatcherQueue);
 
         _logger = logger;
-
-        _uiThreadActivator = uiThreadActivator;
-        _uiThreadActivator.OnInactivated += OnInactivated;
 
         _dispatcherQueue = dispatcherQueue;
     }
@@ -82,61 +76,8 @@ internal sealed partial class WindowMap : IWindowMap, IDisposable
             _logger.LogWithLine(LogLevel.Information, "disposing", Environment.CurrentManagedThreadId);
             _logger.LogWithLine(LogLevel.Warning, $"window left {_windowMap.Count}", Environment.CurrentManagedThreadId);
             PrintWindowMap();
-
-            _uiThreadActivator.OnInactivated -= OnInactivated;
         }
     }
-
-    public void CloseAll()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        //TODO SendMessageに行くのでUIスレッドで呼び出す必要は無いが、統一すべき？
-        foreach (var item in _windowMap)
-        {
-            if (!_windowMap.ContainsKey(item.Key))
-            {
-                //ループ中に削除されていた場合はスキップ
-                continue;
-            }
-
-            try
-            {
-                //TODO 親ウインドウにだけ実行する(順序に依っては子ウインドウのcloseで1400になる)
-                item.Value.Close();
-            }
-            catch (Exception e)
-            {
-                _logger.LogWithLine(LogLevel.Error, e, "close failed.", Environment.CurrentManagedThreadId);
-            }
-        }
-    }
-
-    private void OnInactivated()
-    {
-        _logger.LogWithLine(LogLevel.Trace, "OnInactivated", Environment.CurrentManagedThreadId);
-        ForceClose();
-    }
-
-    public void ForceClose()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        if (_windowMap.IsEmpty)
-        {
-            return;
-        }
-
-        foreach (var item in _windowMap)
-        {
-            //NOTE UIThreadで実行しないとエラーになる
-            item.Value.Dispose();
-        }
-
-        //TODO mapが空になるのを待つ？
-        _logger.LogWithLine(LogLevel.Warning, $"window left {_windowMap.Count}", Environment.CurrentManagedThreadId);
-    }
-
     [Conditional("DEBUG")]
     private void PrintWindowMap()
     {

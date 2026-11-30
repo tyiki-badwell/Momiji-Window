@@ -43,12 +43,10 @@ public partial class WindowMapUnitTest
     {
         using var host = Setup();
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
 
         using var map = new WindowMap(
             loggerFactory.CreateLogger<WindowMap>(),
-            uiThreadActivator,
             dispatcherQueue
         );
     }
@@ -62,12 +60,10 @@ public partial class WindowMapUnitTest
 
             void run()
             {
-                var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
                 var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
 
                 var _ = new WindowMap(
                     loggerFactory.CreateLogger<WindowMap>(),
-                    uiThreadActivator,
                     dispatcherQueue
                 );
             }
@@ -85,12 +81,10 @@ public partial class WindowMapUnitTest
     {
         using var host = Setup();
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
 
         var map = new WindowMap(
             loggerFactory.CreateLogger<WindowMap>(),
-            uiThreadActivator,
             dispatcherQueue
         );
         map.Dispose();
@@ -119,6 +113,7 @@ public partial class WindowMapUnitTest
         public void PostMessage(int nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
         public bool ReplyMessage(nint lResult) => throw new NotImplementedException();
         public nint SendMessage(int nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        public void Detatch() => throw new NotImplementedException();
     }
 
     [TestMethod]
@@ -126,12 +121,10 @@ public partial class WindowMapUnitTest
     {
         using var host = Setup();
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
 
         using var map = new WindowMap(
             loggerFactory.CreateLogger<WindowMap>(),
-            uiThreadActivator,
             dispatcherQueue
         );
 

@@ -22,7 +22,7 @@ internal interface IWindowInternal : IWindow
     IWindowFunction WindowFunction { get; }
 
     void Initialize(IParameter parameter);
-
+    void Detatch();
     void OnMessage(IWindowManager.IMessage message);
 }
 
@@ -64,7 +64,14 @@ internal abstract class NativeWindowBase : IWindowInternal
 
     ~NativeWindowBase()
     {
-        Dispose(false);
+        try
+        {
+            Dispose(false);
+        }
+        catch (Exception)
+        {
+            throw;
+        }
     }
 
     public void Dispose()
@@ -76,7 +83,7 @@ internal abstract class NativeWindowBase : IWindowInternal
     protected abstract void Dispose(bool disposing);
 
     public abstract void Initialize(IWindowInternal.IParameter parameter);
-
+    public abstract void Detatch();
     public override string ToString()
     {
         return $"NativeWindow[HWND:{HWND}]";
@@ -154,7 +161,10 @@ internal sealed partial class NativeWindow(
     {
         if (Interlocked.CompareExchange(ref _disposed, true, false) == true)
         {
-            Logger.LogWithLine(LogLevel.Information, "already disposed", Environment.CurrentManagedThreadId);
+            if (disposing)
+            {
+                Logger.LogWithLine(LogLevel.Information, "already disposed", Environment.CurrentManagedThreadId);
+            }
             return;
         }
 
@@ -162,19 +172,7 @@ internal sealed partial class NativeWindow(
         {
             Logger.LogWithLine(LogLevel.Information, "disposing", Environment.CurrentManagedThreadId);
         }
-
-        if (HWND.Handle != User32.HWND.None.Handle)
-        {
-            if (!User32.DestroyWindow(HWND))
-            {
-                var error = new Win32Exception();
-                Logger.LogWithHWndAndError(LogLevel.Error, "DestroyWindow failed", HWND, error.ToString(), Environment.CurrentManagedThreadId);
-            }
-            else
-            {
-                Logger.LogWithHWnd(LogLevel.Trace, $"DestroyWindow OK", HWND, Environment.CurrentManagedThreadId);
-            }
-        }
+        Detatch();
     }
 
     public override string ToString()
@@ -211,7 +209,7 @@ internal sealed partial class NativeWindow(
             p.y,
             p.width,
             p.height,
-            (p.parent as NativeWindow)
+            (p.parent as IWindowInternal)
         );
     }
 
@@ -223,7 +221,7 @@ internal sealed partial class NativeWindow(
         int y,
         int width,
         int height,
-        NativeWindow? parent = default
+        IWindowInternal? parent = default
     )
     {
         var hMenu = nint.Zero;
@@ -270,10 +268,13 @@ internal sealed partial class NativeWindow(
         Logger.LogWithHWnd(LogLevel.Information, "CreateWindow end", HWND, Environment.CurrentManagedThreadId);
     }
 
+    public override void Detatch()
+    {
+        HWND = WindowFunction.DestroyWindow(HWND);
+    }
+
     public override void OnMessage(IWindowManager.IMessage message)
     {
-        Logger.LogWithMsg(LogLevel.Trace, "OnMessage", HWND, message, Environment.CurrentManagedThreadId);
-
         //TODO ここで同期コンテキスト？
         //TODO エラーの伝播
         Logger.LogWithMsg(LogLevel.Trace, "onMessage", HWND, message, Environment.CurrentManagedThreadId);
@@ -319,7 +320,10 @@ internal sealed partial class SubClassNativeWindow : NativeWindowBase
     {
         if (Interlocked.CompareExchange(ref _disposed, true, false) == true)
         {
-            Logger.LogWithLine(LogLevel.Information, "already disposed", Environment.CurrentManagedThreadId);
+            if (disposing)
+            {
+                Logger.LogWithLine(LogLevel.Information, "already disposed", Environment.CurrentManagedThreadId);
+            }
             return;
         }
 
@@ -327,14 +331,7 @@ internal sealed partial class SubClassNativeWindow : NativeWindowBase
         {
             Logger.LogWithLine(LogLevel.Information, "disposing", Environment.CurrentManagedThreadId);
         }
-
-        var (result, error) = WindowFunction.SetWindowLong(HWND, -4, _oldWinProc);
-        if (result == nint.Zero && error.NativeErrorCode != 0)
-        {
-            Logger.LogWithHWnd(LogLevel.Error, error, "SetWindowLong failed", HWND, Environment.CurrentManagedThreadId);
-        }
-
-        _disposed = true;
+        Detatch();
     }
 
     public override string ToString()
@@ -367,6 +364,14 @@ internal sealed partial class SubClassNativeWindow : NativeWindowBase
         }
 
         _oldWinProc = result;
+    }
+    public override void Detatch()
+    {
+        var (result, error) = WindowFunction.SetWindowLong(HWND, -4, _oldWinProc);
+        if (result == nint.Zero && error.NativeErrorCode != 0)
+        {
+            Logger.LogWithHWnd(LogLevel.Error, error, "SetWindowLong failed", HWND, Environment.CurrentManagedThreadId);
+        }
     }
 
     public override void OnMessage(IWindowManager.IMessage message)
@@ -419,12 +424,14 @@ internal sealed partial class SubClassNativeWindow2 : NativeWindowBase
         //TODO UIAutomation
 
     }
-
     protected override void Dispose(bool disposing)
     {
         if (Interlocked.CompareExchange(ref _disposed, true, false) == true)
         {
-            Logger.LogWithLine(LogLevel.Information, "already disposed", Environment.CurrentManagedThreadId);
+            if (disposing)
+            {
+                Logger.LogWithLine(LogLevel.Information, "already disposed", Environment.CurrentManagedThreadId);
+            }
             return;
         }
 
@@ -432,15 +439,7 @@ internal sealed partial class SubClassNativeWindow2 : NativeWindowBase
         {
             Logger.LogWithLine(LogLevel.Information, "disposing", Environment.CurrentManagedThreadId);
         }
-
-        var result = Comctl32.RemoveWindowSubclass(HWND, _windowProcedure.SubFunctionPointer, _uidSubclass);
-        if (!result)
-        {
-            var error = new Win32Exception();
-            Logger.LogWithHWndAndError(LogLevel.Error, "RemoveWindowSubclass failed", HWND, error.ToString(), Environment.CurrentManagedThreadId);
-        }
-
-        _disposed = true;
+        Detatch();
     }
 
     public override string ToString()
@@ -456,13 +455,22 @@ internal sealed partial class SubClassNativeWindow2 : NativeWindowBase
     public override void Initialize(IWindowInternal.IParameter parameter)
     {
         var parameter_ = (Parameter)parameter;
-        var h = parameter_.childHWnd;
+        var childHWnd = parameter_.childHWnd;
+
+        if (!WindowFunction.IsCurrentThreadWindow(childHWnd))
+        {
+            //TODO 異なるスレッドで作成したウインドウが子ウインドウになった場合の制御
+            // UIThread経由で作ったWindow
+            // 　→ wndprocを差し替えても、windowを積んだstackは元のスレッドにあるので括り付けられない
+            // 　→ 元のスレッドのwndprocが動くわけでもないので、括り付けられないのは変わらない
+            // _windowMapに入れることにするか？
+        }
 
         _uidSubclass = _windowMap.GenerateSubclassId();
 
         var result =
             Comctl32.SetWindowSubclass(
-                h,
+                childHWnd,
                 _windowProcedure.SubFunctionPointer,
                 _uidSubclass,
                 0
@@ -470,11 +478,33 @@ internal sealed partial class SubClassNativeWindow2 : NativeWindowBase
         if (!result)
         {
             var error = new Win32Exception();
-            Logger.LogWithHWndAndError(LogLevel.Error, "SetWindowSubclass failed", h, error.ToString(), Environment.CurrentManagedThreadId);
+            Logger.LogWithHWndAndError(LogLevel.Error, "SetWindowSubclass failed", childHWnd, error.ToString(), Environment.CurrentManagedThreadId);
             ExceptionDispatchInfo.Throw(error);
         }
 
-        HWND = h;
+        HWND = childHWnd;
+    }
+
+    public override void Detatch()
+    {
+        if (_uidSubclass != nuint.Zero)
+        {
+            var result = Comctl32.RemoveWindowSubclass(HWND, _windowProcedure.SubFunctionPointer, _uidSubclass);
+            if (!result)
+            {
+                var error = new Win32Exception();
+                Logger.LogWithHWndAndError(LogLevel.Error, "RemoveWindowSubclass failed", HWND, error.ToString(), Environment.CurrentManagedThreadId);
+            }
+            else
+            {
+                Logger.LogWithHWnd(LogLevel.Trace, "RemoveWindowSubclass OK", HWND, Environment.CurrentManagedThreadId);
+                _uidSubclass = nuint.Zero;
+            }
+        }
+        else
+        {
+            Logger.LogWithHWnd(LogLevel.Trace, "already detatched", HWND, Environment.CurrentManagedThreadId);
+        }
     }
 
     public override void OnMessage(IWindowManager.IMessage message)

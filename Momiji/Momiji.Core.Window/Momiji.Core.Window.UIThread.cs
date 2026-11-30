@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Momiji.Core.Buffer;
 using Momiji.Internal.Window;
@@ -36,37 +35,39 @@ internal sealed partial class UIThread : IUIThreadInternal
 
     private readonly IWindowDispatcher _windowDispatcher;
     private readonly IWindowFunction _windowFunction;
-    private readonly IWindowMap _windowMap;
+    private readonly IUIThreadShutdownCoodinator _uiThreadShutdownCoodinator;
     private readonly IOnUnhandledExceptionHandler _onUnhandledExceptionHandler;
 
     public UIThread(
         ILogger<UIThread> logger,
         IUIThreadActivator uiThreadActivator,
+        IUIThreadShutdownCoodinator uiThreadShutdownCoodinator,
         IDispatcherQueue dispatcherQueue,
         IDispatcherQueueTaskExecutor dispatcherQueueTaskExecutor,
         IDispatcherQueueSynchronizationContext dispatcherQueueSynchronizationContext,
         IWindowManager windowManager,
         IWindowDispatcher windowDispatcher,
         IWindowFunction windowFunction,
-        IWindowMap windowMap,
         IOnUnhandledExceptionHandler onUnhandledExceptionHandler
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(uiThreadActivator);
+        ArgumentNullException.ThrowIfNull(uiThreadShutdownCoodinator);
         ArgumentNullException.ThrowIfNull(dispatcherQueue);
         ArgumentNullException.ThrowIfNull(dispatcherQueueTaskExecutor);
         ArgumentNullException.ThrowIfNull(dispatcherQueueSynchronizationContext);
         ArgumentNullException.ThrowIfNull(windowManager);
         ArgumentNullException.ThrowIfNull(windowDispatcher);
         ArgumentNullException.ThrowIfNull(windowFunction);
-        ArgumentNullException.ThrowIfNull(windowMap);
         ArgumentNullException.ThrowIfNull(onUnhandledExceptionHandler);
 
         _logger = logger;
 
         _uiThreadActivator = uiThreadActivator;
         _uiThreadActivator.OnInactivated += OnInactivatedBridge;
+
+        _uiThreadShutdownCoodinator = uiThreadShutdownCoodinator;
 
         _dispatcherQueue = dispatcherQueue;
         _dispatcherQueueSynchronizationContext = dispatcherQueueSynchronizationContext;
@@ -76,7 +77,6 @@ internal sealed partial class UIThread : IUIThreadInternal
         _windowManager = windowManager;
         _windowDispatcher = windowDispatcher;
         _windowFunction = windowFunction;
-        _windowMap = windowMap;
 
         _onUnhandledExceptionHandler = onUnhandledExceptionHandler;
     }
@@ -222,50 +222,14 @@ internal sealed partial class UIThread : IUIThreadInternal
 
         using var switchContext = new DispatcherQueueSynchronizationContextScope(_dispatcherQueueSynchronizationContext, _logger);
 
-        var cancelled = false;
-        var forceCancelled = false;
         var handleCount = (uint)waitHandlesPin.Target.Length;
-
-        var closeTimeoutCounter = new Stopwatch();
 
         while (true)
         {
-            if (cancelled)
+            if (_uiThreadShutdownCoodinator.Check(ct))
             {
-                if (_windowMap.IsEmpty)
-                {
-                    _logger.LogWithLine(LogLevel.Information, "all closed.", Environment.CurrentManagedThreadId);
-                    break;
-                }
-
-                var elapsed = closeTimeoutCounter.Elapsed.TotalSeconds;
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogWithLine(LogLevel.Information, $"wait close. elapsed: {elapsed} sec", Environment.CurrentManagedThreadId);
-                }
-
-                // 10秒以内にクローズされなければ、ループを終わらせる
-                //TODO 設定にする
-                if(elapsed > 10)
-                {
-                    _logger.LogWithLine(LogLevel.Warning, "wait close timeout.", Environment.CurrentManagedThreadId);
-                    break;
-                }
-                else if (!forceCancelled && elapsed > 5)
-                {
-                    _logger.LogWithLine(LogLevel.Warning, "forceCancel", Environment.CurrentManagedThreadId);
-                    forceCancelled = true;
-                    _windowMap.ForceClose();
-                }
-            }
-            else if (ct.IsCancellationRequested)
-            {
-                cancelled = true;
-
-                _logger.LogWithLine(LogLevel.Information, "canceled.", Environment.CurrentManagedThreadId);
-                _windowMap.CloseAll();
-
-                closeTimeoutCounter.Start();
+                _logger.LogWithLine(LogLevel.Information, "all closed.", Environment.CurrentManagedThreadId);
+                break;
             }
 
             {

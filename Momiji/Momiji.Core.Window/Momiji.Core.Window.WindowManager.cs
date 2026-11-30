@@ -2,7 +2,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Momiji.Internal.Window;
-using Kernel32 = Momiji.Interop.Kernel32.NativeMethods;
 using User32 = Momiji.Interop.User32.NativeMethods;
 
 namespace Momiji.Core.Window;
@@ -75,25 +74,7 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
     )
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-
-        var window = _windowFactory.CreateNativeWindow();
-        var parameter_ = new NativeWindow.Parameter()
-        {
-            parameter = parameter
-        };
-        try
-        {
-            return await _windowMap.EnqueueAsync((window) =>
-            {
-                window.Initialize(parameter_);
-                return window;
-            }, window);
-        }
-        catch (Exception e)
-        {
-            _logger.LogWithLine(LogLevel.Error, e, "Initialize failed.", Environment.CurrentManagedThreadId);
-            throw;
-        }
+        return await _windowFactory.CreateNativeWindowAsync(parameter);
     }
 
     private void OnWindowMessage(User32.HWND hwnd, IWindowManager.IMessage message)
@@ -212,26 +193,6 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
                     }
                     var childHWnd = (User32.HWND)lParam;
 
-                    {
-                        var currentThreadId = Kernel32.GetCurrentThreadId();
-                        var childWindowThreadId = User32.GetWindowThreadProcessId(childHWnd, out var processId);
-                        if (_logger.IsEnabled(LogLevel.Trace))
-                        {
-                            _logger.LogWithHWnd(LogLevel.Trace, $"GetWindowThreadProcessId [childHWnd:{childHWnd}] [childWindowThreadId:{childWindowThreadId:X}] [processId:{processId:X}] / current thread id:[{currentThreadId:X}]", hwnd, Environment.CurrentManagedThreadId);
-                        }
-                        if (currentThreadId != childWindowThreadId)
-                        {
-                            _logger.LogWithHWnd(LogLevel.Trace, "made by other thread", hwnd, Environment.CurrentManagedThreadId);
-
-                            //TODO 異なるスレッドで作成したウインドウが子ウインドウになった場合の制御
-                            // UIThread経由で作ったWindow
-                            // 　→ wndprocを差し替えても、windowを積んだstackは元のスレッドにあるので括り付けられない
-                            // 　→ 元のスレッドのwndprocが動くわけでもないので、括り付けられないのは変わらない
-                            // _windowMapに入れることにするか？
-
-                        }
-                    }
-
                     if (_windowMap.FindWindow(childHWnd, out var childWindow))
                     {
                         //既に管理対象のwindowだった
@@ -242,23 +203,7 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
                     }
                     else
                     {
-                        var window = _windowFactory.CreateNativeSubclassWindow();
-                        var parameter_ = new SubClassNativeWindow2.Parameter()
-                        {
-                            childHWnd = childHWnd
-                        };
-                        try
-                        {
-                            window.Initialize(parameter_);
-                        }
-                        catch (Exception e)
-                        {
-                            window.Dispose();
-                            _logger.LogWithLine(LogLevel.Error, e, "Initialize failed.", Environment.CurrentManagedThreadId);
-                            throw;
-                        }
-
-                        _windowMap.Add(window);
+                        var _ = _windowFactory.CreateNativeSubclassWindow(childHWnd);
                     }
 
                     break;
@@ -278,15 +223,8 @@ internal sealed partial class WindowManager : IWindowManager, IDisposable
                         {
                             _logger.LogWithHWnd(LogLevel.Trace, $"is managed window childHWnd:[{childHWnd}][{childWindow.Handle:X}]", hwnd, Environment.CurrentManagedThreadId);
                         }
-                        
-                        if (childWindow is SubClassNativeWindow subclass)
-                        {
-                            _windowMap.Remove(subclass);
-                        }
-                        if (childWindow is SubClassNativeWindow2 subclass2)
-                        {
-                            _windowMap.Remove(subclass2);
-                        }
+
+                        _windowMap.Remove(childWindow);
                     }
                     else
                     {
