@@ -155,15 +155,18 @@ public static class IHostBuilderExtensions
 
             services.AddScoped<IUIThreadInternal, UIThread>();
             services.AddScoped<IUIThreadActivator, UIThreadActivator>();
+            services.AddScoped<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddScoped<IDispatcherQueue, DispatcherQueue>();
             services.AddScoped<IDispatcherQueueSynchronizationContext, DispatcherQueueSynchronizationContext>();
             services.AddScoped<IDispatcherQueueTaskExecutor, DispatcherQueueTaskExecutor>();
             services.AddScoped<IWindowMap, WindowMap>();
             services.AddScoped<IWindowManager, WindowManager>();
-            services.AddScoped<IWindowProcedure, WindowProcedure>();
+            services.AddScoped<IWindowMessageHandler, WindowMessageHandler>();
+            services.AddScoped<IWindowDispatcher, WindowDispatcher>();
             services.AddScoped<IWindowFunction, WindowFunction>();
             services.AddScoped<IWindowFactory, WindowFactory>();
             services.AddScoped<IWindowClassManager, WindowClassManager>();
+            services.AddScoped<IWindowProcedure, WindowProcedure>();
 
             services.AddTransient<IWindowClass, WindowClass>();
         });

@@ -59,20 +59,20 @@ public partial class WindowManagerIntegrationTest
         public void PostMessage(int nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
         public bool ReplyMessage(nint lResult) => throw new NotImplementedException();
         public nint SendMessage(int nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        public void Detatch() => throw new NotImplementedException();
     }
 
     [TestMethod]
-    public void TestCloseAll()
+    public void TestGracefulShutdown()
     {
         using var host = Setup();
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger<WindowManagerIntegrationTest>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
+        var shutdown = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
 
-        windowMap.CloseAll();
+        shutdown.GracefulShutdown();
 
     }
-
 
     [TestMethod]
     public async Task TestCreateWindow()
@@ -82,7 +82,7 @@ public partial class WindowManagerIntegrationTest
         var logger = loggerFactory.CreateLogger<WindowManagerIntegrationTest>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
+        var shutdown = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
 
         //起動
         using var active = uiThreadActivator.Activate();
@@ -110,9 +110,10 @@ public partial class WindowManagerIntegrationTest
         window.PostMessage(0, 0, 0);
 
         //全部クローズ
-        windowMap.CloseAll();
+        shutdown.GracefulShutdown();
 
         //個別のcloseは失敗するが許している
         window.Close();
     }
+
 }

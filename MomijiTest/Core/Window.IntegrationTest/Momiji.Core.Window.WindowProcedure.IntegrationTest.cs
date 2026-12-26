@@ -58,7 +58,8 @@ public partial class WindowProcedureIntegrationTest
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger<WindowManagerUnitTest>();
 
-        IWindowProcedure? proc_ = default;
+        IWindowDispatcher? disp_ = default;
+        IWindowMessageHandler? handler_ = default;
         IWindowFunction? func_ = default;
         User32.HWND hwnd_ = default;
 
@@ -79,10 +80,11 @@ public partial class WindowProcedureIntegrationTest
             using var scope = serviceScopeFactory.CreateScope();
             var uiThreadActivator = scope.ServiceProvider.GetRequiredService<IUIThreadActivator>();
 
-            var proc = scope.ServiceProvider.GetRequiredService<IWindowProcedure>();
+            var handler = scope.ServiceProvider.GetRequiredService<IWindowMessageHandler>();
+            var disp = scope.ServiceProvider.GetRequiredService<IWindowDispatcher>();
             var func = scope.ServiceProvider.GetRequiredService<IWindowFunction>();
 
-            proc.OnWindowMessage += (hwnd, message) =>
+            handler.OnWindowMessage += (hwnd, message) =>
             {
                 logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] OnWindowMessage {hwnd:X} {message}");
 
@@ -104,7 +106,7 @@ public partial class WindowProcedureIntegrationTest
                 }
             };
 
-            proc.OnThreadMessage += (message) =>
+            handler.OnThreadMessage += (message) =>
             {
                 logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] OnThreadMessage {message}");
                 if (message.Msg == 0)
@@ -149,7 +151,8 @@ public partial class WindowProcedureIntegrationTest
                 logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] CreateWindowExW {hwnd_:X} {e}");
             }
 
-            proc_ = proc;
+            disp_ = disp;
+            handler_ = handler;
             func_ = func;
 
             try
@@ -185,7 +188,7 @@ public partial class WindowProcedureIntegrationTest
                 }
 
                 logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] DispatchMessage 1 start");
-                proc.DispatchMessage();
+                disp.DispatchMessage();
                 logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] DispatchMessage 1 end");
 
                 if (!threadMessageEvent.WaitOne(5000))
@@ -204,7 +207,7 @@ public partial class WindowProcedureIntegrationTest
                 try
                 {
                     logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] ThrowIfOccurredInWndProc 1 start");
-                    proc.ThrowIfOccurredInWndProc();
+                    handler.ThrowIfOccurredInWndProc();
                     logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] ThrowIfOccurredInWndProc 1 end");
                 }
                 catch (Exception e)
@@ -247,7 +250,7 @@ public partial class WindowProcedureIntegrationTest
                     }
 
                     logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] DispatchMessage 2 start");
-                    proc.DispatchMessage();
+                    disp.DispatchMessage();
                     logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] DispatchMessage 2 end");
 
                     Thread.Sleep(200);
@@ -273,12 +276,12 @@ public partial class WindowProcedureIntegrationTest
 
         await factory.StartNew(() =>
         {
-            Assert.IsNotNull(proc_);
+            Assert.IsNotNull(disp_);
             try
             {
                 //作成したスレッド以外からは呼べない
                 logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] DispatchMessage start");
-                proc_.DispatchMessage();
+                disp_.DispatchMessage();
                 Assert.Fail($"★thread:[{Environment.CurrentManagedThreadId:X}] DispatchMessage end");
             }
             catch (InvalidOperationException e)
@@ -290,7 +293,8 @@ public partial class WindowProcedureIntegrationTest
 
         logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] task await end");
 
-        Assert.IsNotNull(proc_);
+        Assert.IsNotNull(handler_);
+        Assert.IsNotNull(disp_);
         Assert.IsNotNull(func_);
 
         //thread message
@@ -331,7 +335,7 @@ public partial class WindowProcedureIntegrationTest
         try
         {
             logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] ThrowIfOccurredInWndProc 1 start");
-            proc_.ThrowIfOccurredInWndProc();
+            handler_.ThrowIfOccurredInWndProc();
             logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] ThrowIfOccurredInWndProc 1 end");
         }
         catch (Exception e)

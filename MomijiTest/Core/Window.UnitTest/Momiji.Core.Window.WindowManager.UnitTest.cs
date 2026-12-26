@@ -33,11 +33,13 @@ public partial class WindowManagerUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
+            services.AddSingleton<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IDispatcherQueue, DummyDispatcherQueue>();
             services.AddSingleton<IDispatcherQueueSynchronizationContext, DummyDispatcherQueueSynchronizationContext>();
             services.AddSingleton<IWindowProcedure, DummyWindowProcedure>();
             services.AddSingleton<IWindowFunction, DummyWindowFunction>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClass, DummyWindowClass>();
             services.AddSingleton<IWindowClassManager, DummyWindowClassManager>();
@@ -79,16 +81,6 @@ public partial class WindowManagerUnitTest
         public nint FunctionPointer => throw new NotImplementedException();
 
         public nint SubFunctionPointer => throw new NotImplementedException();
-
-        public event IWindowProcedure.WindowMessageEventHandler? OnWindowMessage;
-        public event IWindowProcedure.OnThreadMessageEventHandler? OnThreadMessage;
-
-        public void DispatchMessage() => throw new NotImplementedException();
-        public void Dispose()
-        {
-        }
-
-        public void ThrowIfOccurredInWndProc() => throw new NotImplementedException();
     }
 
     private partial class DummyWindowFunction : IWindowFunction
@@ -111,6 +103,8 @@ public partial class WindowManagerUnitTest
         public (nint, Win32Exception) SetWindowLong(User32.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
         public void Setup() => throw new NotImplementedException();
         public uint MsgWaitForMultipleObjectsEx(uint handleCount, PinnedBuffer<nint[]> waitHandlesPin) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.DestroyWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.IsCurrentThreadWindow(User32.HWND hwnd) => throw new NotImplementedException();
     }
 
     private partial class DummyWindowClass : IWindowClass
@@ -155,7 +149,7 @@ public partial class WindowManagerUnitTest
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger<WindowManagerUnitTest>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
+        var shutdown = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
 
         var window = await windowManager.CreateWindowAsync(new() { 
             onMessage = (sender, message) => {
@@ -180,7 +174,7 @@ public partial class WindowManagerUnitTest
         window.PostMessage(0, 0, 0);
 
         //全部クローズ
-        windowMap.CloseAll();
+        shutdown.GracefulShutdown();
 
         //個別のcloseは失敗するが許している
         window.Close();

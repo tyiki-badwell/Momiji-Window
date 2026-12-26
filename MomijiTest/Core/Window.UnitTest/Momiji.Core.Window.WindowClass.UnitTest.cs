@@ -31,6 +31,7 @@ public partial class WindowClassUnitTest
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IDispatcherQueue, DispatcherQueue>();
             services.AddSingleton<IDispatcherQueueSynchronizationContext, DispatcherQueueSynchronizationContext>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
@@ -128,11 +129,13 @@ public partial class WindowClassUnitTest
     }
 
     [TestMethod]
-    public async Task TestInitializeButton2()
+    public async Task TestInitializeButtonGetClassInfoExFail()
     {
         using var host = Setup();
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var procedure = host.Services.GetRequiredService<IWindowProcedure>();
+
+        var logger = loggerFactory.CreateLogger<WindowClassUnitTest>();
 
         using var clazz = new WindowClass(
             loggerFactory,
@@ -144,9 +147,36 @@ public partial class WindowClassUnitTest
             clazz.Initialize(User32.WNDCLASSEX.CS.OWNDC, "Button?");
             Assert.Fail();
         }
-        catch (Exception)
+        catch (Exception e)
         {
             //OK
+            logger.LogWithLine(LogLevel.Information, e, "エラー発生", Environment.CurrentManagedThreadId);
+        }
+    }
+
+    [TestMethod]
+    public async Task TestInitializeButtonFail()
+    {
+        using var host = Setup();
+        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
+        var procedure = host.Services.GetRequiredService<IWindowProcedure>();
+
+        var logger = loggerFactory.CreateLogger<WindowClassUnitTest>();
+
+        using var clazz = new WindowClass(
+            loggerFactory,
+            procedure
+        );
+
+        try
+        {
+            clazz.Initialize(User32.WNDCLASSEX.CS.OWNDC | User32.WNDCLASSEX.CS.CLASSDC, "Button");
+            Assert.Fail();
+        }
+        catch (Exception e)
+        {
+            //OK
+            logger.LogWithLine(LogLevel.Information, e, "エラー発生", Environment.CurrentManagedThreadId);
         }
     }
 

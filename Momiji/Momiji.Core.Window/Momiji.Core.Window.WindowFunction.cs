@@ -11,6 +11,9 @@ namespace Momiji.Core.Window;
 internal interface IWindowFunction
 {
     void Setup();
+    bool IsCurrentThreadWindow(
+        User32.HWND hwnd
+    );
 
     void PostMessage(
         User32.HWND hwnd,
@@ -39,6 +42,11 @@ internal interface IWindowFunction
         nint hMenu,
         nint hInst
     );
+
+    User32.HWND DestroyWindow(
+        User32.HWND hwnd
+    );
+
     bool MoveWindow(
         User32.HWND hwnd,
         int x,
@@ -74,21 +82,20 @@ internal sealed partial class WindowFunction : IWindowFunction
 {
     private readonly ILogger<WindowFunction> _logger;
     private readonly IUIThreadActivator _uiThreadActivator;
-
-    private readonly IWindowProcedure _windowProcedure;
+    private readonly IWindowMessageHandler _windowMessageHandler;
     public WindowFunction(
         ILogger<WindowFunction> logger,
         IUIThreadActivator uiThreadActivator,
-        IWindowProcedure windowProcedure
+        IWindowMessageHandler windowMessageHandler
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(uiThreadActivator);
-        ArgumentNullException.ThrowIfNull(windowProcedure);
+        ArgumentNullException.ThrowIfNull(windowMessageHandler);
 
         _logger = logger;
         _uiThreadActivator = uiThreadActivator;
-        _windowProcedure = windowProcedure;
+        _windowMessageHandler = windowMessageHandler;
     }
 
     public void Setup()
@@ -321,7 +328,7 @@ internal sealed partial class WindowFunction : IWindowFunction
             var error = new Win32Exception(lastError);
             _logger.LogWithHWndAndError(LogLevel.Error, "CreateWindowEx result", hWindow, error.ToString(), Environment.CurrentManagedThreadId);
 
-            _windowProcedure.ThrowIfOccurredInWndProc();
+            _windowMessageHandler.ThrowIfOccurredInWndProc();
             throw error;
         }
         else
@@ -336,6 +343,53 @@ internal sealed partial class WindowFunction : IWindowFunction
         }
 
         return hWindow;
+    }
+
+    public bool IsCurrentThreadWindow(
+        User32.HWND hwnd
+    )
+    {
+        if (hwnd.Handle == User32.HWND.None.Handle)
+        {
+            _logger.LogWithHWnd(LogLevel.Trace, "already detatched", hwnd, Environment.CurrentManagedThreadId);
+            return false;
+        }
+
+        var currentThreadId = Kernel32.GetCurrentThreadId();
+        var windowThreadId = User32.GetWindowThreadProcessId(hwnd, out var processId);
+        if (_logger.IsEnabled(LogLevel.Trace))
+        {
+            _logger.LogWithHWnd(LogLevel.Trace, $"GetWindowThreadProcessId [windowThreadId:{windowThreadId:X}] [processId:{processId:X}] / current thread id:[{currentThreadId:X}]", hwnd, Environment.CurrentManagedThreadId);
+        }
+        if (currentThreadId != windowThreadId)
+        {
+            _logger.LogWithHWnd(LogLevel.Trace, "made by other thread", hwnd, Environment.CurrentManagedThreadId);
+            return false;
+        }
+
+        return true;
+    }
+
+    public User32.HWND DestroyWindow(
+        User32.HWND hwnd
+    )
+    {
+        if (!IsCurrentThreadWindow(hwnd))
+        {
+            return User32.HWND.None;
+        }
+
+        if (!User32.DestroyWindow(hwnd))
+        {
+            var error = new Win32Exception();
+            _logger.LogWithHWndAndError(LogLevel.Error, "DestroyWindow failed", hwnd, error.ToString(), Environment.CurrentManagedThreadId);
+            return hwnd;
+        }
+        else
+        {
+            _logger.LogWithHWnd(LogLevel.Trace, "DestroyWindow OK", hwnd, Environment.CurrentManagedThreadId);
+            return User32.HWND.None;
+        }
     }
 
     public bool MoveWindow(

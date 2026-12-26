@@ -1,5 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Momiji.Internal.Window;
 using User32 = Momiji.Interop.User32.NativeMethods;
@@ -67,7 +66,10 @@ internal sealed partial class WindowClassManager : IWindowClassManager
             foreach (var windowClass in _windowClassMap.Values)
             {
                 //クローズしていないウインドウが残っていると失敗する
-                windowClass.Value.Dispose();
+                if (windowClass.IsValueCreated)
+                {
+                    windowClass.Value.Dispose();
+                }
             }
             _windowClassMap.Clear();
         }
@@ -84,7 +86,7 @@ internal sealed partial class WindowClassManager : IWindowClassManager
         var queryClassStyle = classStyle;
 
         var windowClass = _windowClassMap.GetOrAdd(new(queryClassName, queryClassStyle), (key) => {
-            var windowClass = new Lazy<IWindowClass>(() => new WindowClass(_loggerFactory, _windowProcedure), LazyThreadSafetyMode.PublicationOnly);
+            var windowClass = new Lazy<IWindowClass>(() => new WindowClass(_loggerFactory, _windowProcedure), LazyThreadSafetyMode.ExecutionAndPublication);
 
             try
             {
@@ -93,6 +95,12 @@ internal sealed partial class WindowClassManager : IWindowClassManager
             catch (Exception e)
             {
                 _logger.LogWithLine(LogLevel.Error, e, "initialize error", Environment.CurrentManagedThreadId);
+
+                if (windowClass.IsValueCreated)
+                {
+                    windowClass.Value.Dispose();
+                }
+
                 throw;
             }
 

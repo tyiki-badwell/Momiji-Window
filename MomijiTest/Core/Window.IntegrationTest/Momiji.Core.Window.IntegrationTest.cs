@@ -7,6 +7,7 @@ using MomijiTest.Core.Window.UnitTest;
 namespace MomijiTest.Core.Window.IntegrationTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowIntegrationTest
 {
     public WindowIntegrationTest()
@@ -299,136 +300,141 @@ public partial class WindowIntegrationTest
         bool error = false
     )
     {
-        using var host = Setup();
-        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
-        var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
-
-        Exception? errorStop = default;
         using var cde = new CountdownEvent(3);
         {
-            var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
-            var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
-            onUnhandledExceptionHandler.OnUnhandledException += (sender, exception) =>
+            using var host = Setup();
+            var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
+            var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
+            var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
+
+            Exception? errorStop = default;
             {
-                logger.LogInformation(exception, $"★thread:[{Environment.CurrentManagedThreadId:X}] on error [cde:{cde.CurrentCount}]===============================[{SynchronizationContext.Current}]");
-                errorStop = exception;
-                if (!cde.IsSet)
+                var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
+                var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
+                onUnhandledExceptionHandler.OnUnhandledException += (sender, exception) =>
                 {
-                    cde.Signal();
-                }
-                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] on error end [cde:{cde.CurrentCount}]===============================[{SynchronizationContext.Current}]");
-                return true;
-            };
-
-            var thread = await threadFactory.StartAsync();
-
-            nint method(IWindow window, nint wParam, nint lParam)
-            {
-                var result = nint.Zero;
-                logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call start ===============================[{SynchronizationContext.Current}]");
-                switch (methodType)
-                {
-                    case MethodType.Send:
-                        result = window.SendMessage(0, wParam, lParam);
-                        break;
-
-                    case MethodType.Post:
-                        window.PostMessage(0, wParam, lParam);
-                        break;
-                }
-                logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call end ===============================[{SynchronizationContext.Current}]");
-                return result;
-            };
-
-            async ValueTask<nint> call(CallType callType, IWindow window, nint wParam, nint lParam)
-            {
-                var result = nint.Zero;
-
-                switch (callType)
-                {
-                    case CallType.Direct:
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct start ===============================");
-                        result = method(window, wParam, lParam);
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct end ===============================");
-                        break;
-
-                    case CallType.InDispatch:
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch start ===============================");
-                        result = await window.EnqueueAsync((window) => method(window, wParam, lParam));
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch end ===============================");
-                        break;
-
-                    case CallType.InTask:
-                        async ValueTask<nint> a()
-                        {
-                            var result = method(window, wParam, lParam);
-                            await Task.Delay(1);
-                            return result;
-                        };
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask start ===============================");
-                        result = await a();
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask end ===============================");
-                        break;
-                }
-
-                cde.Signal();
-                logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] call end [cde:{cde.CurrentCount}]");
-                return result;
-            };
-
-            var window = await thread.CreateWindowAsync(new()
-            {
-                onMessage = async (sender, message) =>
-                {
-                    if (message.Msg == 0)
+                    logger.LogInformation(exception, $"★thread:[{Environment.CurrentManagedThreadId:X}] on error [cde:{cde.CurrentCount}]===============================[{SynchronizationContext.Current}]");
+                    errorStop = exception;
+                    if (!cde.IsSet)
                     {
-                        if (message.LParam == 999)
-                        {
-                            logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] REENTRANT on message [{message}] [cde:{cde.CurrentCount}]");
-                            if (error)
-                            {
-                                logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] throw ERROR on message [{message}] [cde:{cde.CurrentCount}]");
-                                throw new Exception("！！！ERROR！！！");
-                            }
-                            cde.Signal();
-                            logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] REENTRANT on message end [{message}] [cde:{cde.CurrentCount}]");
-                        }
-                        else
-                        {
-                            logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] on message [{message}] [cde:{cde.CurrentCount}]");
-
-                            var result = await call(inMessage, sender, message.WParam * 10, 999);
-
-                            logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] on message result [{result}] [cde:{cde.CurrentCount}]");
-                        }
-
-                        message.Handled = true;
-                        message.Result = message.LParam;
+                        cde.Signal();
                     }
+                    logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] on error end [cde:{cde.CurrentCount}]===============================[{SynchronizationContext.Current}]");
+                    return true;
+                };
+
+                var thread = await threadFactory.StartAsync();
+
+                nint method(IWindow window, nint wParam, nint lParam)
+                {
+                    var result = nint.Zero;
+                    logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call start ===============================[{SynchronizationContext.Current}]");
+                    switch (methodType)
+                    {
+                        case MethodType.Send:
+                            result = window.SendMessage(0, wParam, lParam);
+                            break;
+
+                        case MethodType.Post:
+                            window.PostMessage(0, wParam, lParam);
+                            break;
+                    }
+                    logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call end ===============================[{SynchronizationContext.Current}]");
+                    return result;
                 }
-            });
+                ;
 
-            {
-                var result = await call(start, window, 1, 2);
-                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] result [{result}] [cde:{cde.CurrentCount}]");
+                async ValueTask<nint> call(CallType callType, IWindow window, nint wParam, nint lParam)
+                {
+                    var result = nint.Zero;
+
+                    switch (callType)
+                    {
+                        case CallType.Direct:
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct start ===============================");
+                            result = method(window, wParam, lParam);
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct end ===============================");
+                            break;
+
+                        case CallType.InDispatch:
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch start ===============================");
+                            result = await window.EnqueueAsync((window) => method(window, wParam, lParam));
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch end ===============================");
+                            break;
+
+                        case CallType.InTask:
+                            async ValueTask<nint> a()
+                            {
+                                var result = method(window, wParam, lParam);
+                                await Task.Delay(1);
+                                return result;
+                            }
+                            ;
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask start ===============================");
+                            result = await a();
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask end ===============================");
+                            break;
+                    }
+
+                    cde.Signal();
+                    logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] call end [cde:{cde.CurrentCount}]");
+                    return result;
+                }
+                ;
+
+                var window = await thread.CreateWindowAsync(new()
+                {
+                    onMessage = async (sender, message) =>
+                    {
+                        if (message.Msg == 0)
+                        {
+                            if (message.LParam == 999)
+                            {
+                                logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] REENTRANT on message [{message}] [cde:{cde.CurrentCount}]");
+                                if (error)
+                                {
+                                    logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] throw ERROR on message [{message}] [cde:{cde.CurrentCount}]");
+                                    throw new Exception("！！！ERROR！！！");
+                                }
+                                cde.Signal();
+                                logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] REENTRANT on message end [{message}] [cde:{cde.CurrentCount}]");
+                            }
+                            else
+                            {
+                                logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] on message [{message}] [cde:{cde.CurrentCount}]");
+
+                                var result = await call(inMessage, sender, message.WParam * 10, 999);
+
+                                logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] on message result [{result}] [cde:{cde.CurrentCount}]");
+                            }
+
+                            message.Handled = true;
+                            message.Result = message.LParam;
+                        }
+                    }
+                });
+
+                {
+                    var result = await call(start, window, 1, 2);
+                    logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] result [{result}] [cde:{cde.CurrentCount}]");
+                }
+
+                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait start [cde:{cde.CurrentCount}] ===============================");
+                if (!cde.Wait(5000))
+                {
+                    Assert.Fail($"正常終了しなかった");
+                }
+                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait end [cde:{cde.CurrentCount}] ===============================");
             }
 
-            logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait start [cde:{cde.CurrentCount}] ===============================");
-            if (!cde.Wait(5000))
+            if (error)
             {
-                Assert.Fail($"正常終了しなかった");
+                Assert.IsNotNull(errorStop);
             }
-            logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait end [cde:{cde.CurrentCount}] ===============================");
-        }
-
-        if (error)
-        {
-            Assert.IsNotNull(errorStop);
-        }
-        else
-        {
-            Assert.IsNull(errorStop);
+            else
+            {
+                Assert.IsNull(errorStop);
+            }
         }
     }
 
@@ -457,108 +463,113 @@ public partial class WindowIntegrationTest
         bool error = false
     )
     {
-        using var host = Setup();
-        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
-        var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
-        var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
-
-        Exception? errorStop = default;
         using var cde = new CountdownEvent(1);
         {
-            var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
-            var thread = await threadFactory.StartAsync();
+            using var host = Setup();
+            var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
+            var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
+            var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
+            var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
-            async ValueTask<int> method(int param)
+            Exception? errorStop = default;
             {
-                if (param == 2)
+                var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
+                var thread = await threadFactory.StartAsync();
+
+                async ValueTask<int> method(int param)
                 {
-                    logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] REENTRANT on message [cde:{cde.CurrentCount}]");
-                    if (error)
+                    if (param == 2)
                     {
-                        logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] throw ERROR on message [cde:{cde.CurrentCount}]");
-                        throw new Exception("！！！ERROR！！！");
+                        logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] REENTRANT on message [cde:{cde.CurrentCount}]");
+                        if (error)
+                        {
+                            logger.LogInformation($"■thread:[{Environment.CurrentManagedThreadId:X}] throw ERROR on message [cde:{cde.CurrentCount}]");
+                            throw new Exception("！！！ERROR！！！");
+                        }
+                        return 0;
                     }
-                    return 0;
+                    else
+                    {
+                        logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call start ===============================[{SynchronizationContext.Current}]");
+                        var result = await call(inMessage, param * 2);
+                        logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call end ===============================");
+                        cde.Signal();
+                        return result;
+                    }
                 }
-                else
+                ;
+
+                async ValueTask<int> call(CallType callType, int param)
                 {
-                    logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call start ===============================[{SynchronizationContext.Current}]");
-                    var result = await call(inMessage, param * 2);
-                    logger.LogInformation($"●thread:[{Environment.CurrentManagedThreadId:X}] call end ===============================");
-                    cde.Signal();
+                    var result = 0;
+
+                    switch (callType)
+                    {
+                        case CallType.Direct:
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct start ===============================");
+                            result = await method(param);
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct end ===============================");
+                            break;
+
+                        case CallType.InDispatch:
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch start ===============================");
+                            result = await await thread.EnqueueAsync(() => method(param));
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch end ===============================");
+                            break;
+
+                        case CallType.InTask:
+                            async ValueTask<int> a()
+                            {
+                                var result = method(param);
+                                await Task.Delay(1);
+                                return await result;
+                            }
+                            ;
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask start ===============================");
+                            result = await a();
+                            logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask end ===============================");
+                            break;
+
+                    }
+
                     return result;
                 }
-            };
+                ;
 
-            async ValueTask<int> call(CallType callType, int param)
-            {
-                var result = 0;
-
-                switch (callType)
+                try
                 {
-                    case CallType.Direct:
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct start ===============================");
-                        result = await method(param);
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] Direct end ===============================");
-                        break;
+                    var result = await call(start, 1);
+                    logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] result [{result}] [cde:{cde.CurrentCount}]");
+                }
+                catch (Exception e)
+                {
+                    logger.LogInformation(e, $"★thread:[{Environment.CurrentManagedThreadId:X}] exception  [cde:{cde.CurrentCount}]===============================[{SynchronizationContext.Current}]");
 
-                    case CallType.InDispatch:
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch start ===============================");
-                        result = await await thread.EnqueueAsync(() => method(param));
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InDispatch end ===============================");
-                        break;
+                    errorStop = e;
 
-                    case CallType.InTask:
-                        async ValueTask<int> a()
-                        {
-                            var result = method(param);
-                            await Task.Delay(1);
-                            return await result;
-                        };
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask start ===============================");
-                        result = await a();
-                        logger.LogInformation($"▼thread:[{Environment.CurrentManagedThreadId:X}] InTask end ===============================");
-                        break;
-
+                    if (!cde.IsSet)
+                    {
+                        cde.Signal();
+                    }
                 }
 
-                return result;
-            };
-
-            try
-            {
-                var result = await call(start, 1);
-                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] result [{result}] [cde:{cde.CurrentCount}]");
-            }
-            catch (Exception e)
-            {
-                logger.LogInformation(e, $"★thread:[{Environment.CurrentManagedThreadId:X}] exception  [cde:{cde.CurrentCount}]===============================[{SynchronizationContext.Current}]");
-
-                errorStop = e;
-
-                if (!cde.IsSet)
+                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait start [cde:{cde.CurrentCount}] ===============================");
+                if (!cde.Wait(5000))
                 {
-                    cde.Signal();
+                    Assert.Fail($"正常終了しなかった");
                 }
+
+                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait end [cde:{cde.CurrentCount}] ===============================");
             }
 
-            logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait start [cde:{cde.CurrentCount}] ===============================");
-            if (!cde.Wait(5000))
+            if (error)
             {
-                Assert.Fail($"正常終了しなかった");
+                Assert.IsNotNull(errorStop);
             }
-
-            logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] cde wait end [cde:{cde.CurrentCount}] ===============================");
-        }
-
-        if (error)
-        {
-            Assert.IsNotNull(errorStop);
-        }
-        else
-        {
-            Assert.IsNull(errorStop);
+            else
+            {
+                Assert.IsNull(errorStop);
+            }
         }
     }
 
@@ -690,77 +701,79 @@ public partial class WindowIntegrationTest
     [TestMethod]
     public async Task TestDispatch4()
     {
-        using var host = Setup();
-        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
-        var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
-        var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
-
-        var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
-        var thread = await threadFactory.StartAsync();
-
         using var cde = new CountdownEvent(1);
-
-        var window = await thread.CreateWindowAsync(new()
         {
-            onMessage = async (sender, message) =>
+            using var host = Setup();
+            var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
+            var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
+            var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
+            var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
+
+            var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
+            var thread = await threadFactory.StartAsync();
+
+
+            var window = await thread.CreateWindowAsync(new()
             {
-                if (message.Msg == 0)
+                onMessage = async (sender, message) =>
                 {
-                    logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] message [{message}] ===============================");
-                    var result = await await sender.EnqueueAsync(async (window) =>
+                    if (message.Msg == 0)
                     {
-                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task run ===============================");
-
+                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] message [{message}] ===============================");
+                        var result = await await sender.EnqueueAsync(async (window) =>
                         {
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 2 put ===============================");
-                            var result2 = await sender.EnqueueAsync((window) =>
+                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task run ===============================");
+
                             {
-                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 2 run ===============================");
-                                return 2;
-                            });
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 2 end[{result2}] ===============================");
-                        }
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 2 put ===============================");
+                                var result2 = await sender.EnqueueAsync((window) =>
+                                {
+                                    logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 2 run ===============================");
+                                    return 2;
+                                });
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 2 end[{result2}] ===============================");
+                            }
 
-                        var task = await TestTool.RunThread(async () =>
-                        {
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] sleep ===============================");
-                            Thread.Sleep(1000);
-
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 put ===============================");
-                            var result3 = await sender.EnqueueAsync((window) =>
+                            var task = await TestTool.RunThread(async () =>
                             {
-                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 run ===============================");
-                                return 3;
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] sleep ===============================");
+                                Thread.Sleep(1000);
+
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 put ===============================");
+                                var result3 = await sender.EnqueueAsync((window) =>
+                                {
+                                    logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 run ===============================");
+                                    return 3;
+                                });
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 end[{result3}] ===============================");
+
+                                return result3;
+
+                            }).ContinueWith(async (task) =>
+                            {
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] continue[{task.Result}] ===============================");
+                                return await await task * 2;
                             });
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 end[{result3}] ===============================");
 
-                            return result3;
+                            //デッドロックしない
+                            var result4 = await task.ConfigureAwait(true);
+                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task end[{result4}] ===============================");
 
-                        }).ContinueWith(async (task) =>
-                        {
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] continue[{task.Result}] ===============================");
-                            return await await task * 2;
+                            return result4;
                         });
+                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch end[{result}] ===============================");
 
-                        //デッドロックしない
-                        var result4 = await task.ConfigureAwait(true);
-                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task end[{result4}] ===============================");
-
-                        return result4;
-                    });
-                    logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch end[{result}] ===============================");
-
-                    cde.Signal();
+                        cde.Signal();
+                    }
                 }
+            });
+
+            var result = window.SendMessage(0, 1, 2);
+
+            if (!cde.Wait(5000))
+            {
+                Assert.Fail($"正常終了しなかった");
             }
-        });
-
-        var result = window.SendMessage(0, 1, 2);
-
-        if (!cde.Wait(5000))
-        {
-            Assert.Fail($"正常終了しなかった");
         }
     }
 
@@ -771,76 +784,78 @@ public partial class WindowIntegrationTest
         bool resolveError
     )
     {
-        using var host = Setup();
-        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
-        var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
-
-        var errorMessage = $"ERROR{Guid.NewGuid()}";
         using var cde = new CountdownEvent(1);
-
-        var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
-        var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
-        onUnhandledExceptionHandler.OnUnhandledException += (sender, exception) =>
         {
-            logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] on error ===============================[{SynchronizationContext.Current}]");
+            using var host = Setup();
+            var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
+            var logger = loggerFactory.CreateLogger<UIThreadFactoryTest>();
+            var factory = host.Services.GetRequiredService<IServiceScopeFactory>();
 
-            if (exception.Message.Contains(errorMessage))
+            var errorMessage = $"ERROR{Guid.NewGuid()}";
+
+            var threadFactory = host.Services.GetRequiredService<IUIThreadFactory>();
+            var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
+            onUnhandledExceptionHandler.OnUnhandledException += (sender, exception) =>
             {
-                cde.Signal();
-            }
+                logger.LogInformation($"★thread:[{Environment.CurrentManagedThreadId:X}] on error ===============================[{SynchronizationContext.Current}]");
 
-            return resolveError;
-        };
-
-        var thread = await threadFactory.StartAsync();
-
-        var window = await thread.CreateWindowAsync(new()
-        {
-            onMessage = async (sender, message) =>
-            {
-                if (message.Msg == 0)
+                if (exception.Message.Contains(errorMessage))
                 {
-                    logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] message [{message}] ===============================[{SynchronizationContext.Current}]");
-
-                    var task = await sender.EnqueueAsync(async (window) =>
-                    {
-                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task run ===============================[{SynchronizationContext.Current}]");
-
-                        var result4 = await await TestTool.RunThread(async () =>
-                        {
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 put ===============================[{SynchronizationContext.Current}]");
-                            var result3 = await sender.EnqueueAsync<int>((window) =>
-                            {
-                                throw new Exception(errorMessage);
-                            });
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 end[{result3}] ===============================[{SynchronizationContext.Current}]");
-                            return result3;
-
-                        }).ContinueWith(async(task) =>
-                        {
-                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] continue[{task.Result}] ===============================[{SynchronizationContext.Current}]");
-                            return await await task * 2;
-
-                        }).ConfigureAwait(true);
-
-                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task end[{result4}] ===============================[{SynchronizationContext.Current}]");
-
-                        return result4;
-                    });
-
-                    //AggregateExceptionがthrowされる
-                    var result = await task;
-                    logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch end[{result}] ===============================[{SynchronizationContext.Current}]");
+                    cde.Signal();
                 }
+
+                return resolveError;
+            };
+
+            var thread = await threadFactory.StartAsync();
+
+            var window = await thread.CreateWindowAsync(new()
+            {
+                onMessage = async (sender, message) =>
+                {
+                    if (message.Msg == 0)
+                    {
+                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] message [{message}] ===============================[{SynchronizationContext.Current}]");
+
+                        var task = await sender.EnqueueAsync(async (window) =>
+                        {
+                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task run ===============================[{SynchronizationContext.Current}]");
+
+                            var result4 = await await TestTool.RunThread(async () =>
+                            {
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 put ===============================[{SynchronizationContext.Current}]");
+                                var result3 = await sender.EnqueueAsync<int>((window) =>
+                                {
+                                    throw new Exception(errorMessage);
+                                });
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch 3 end[{result3}] ===============================[{SynchronizationContext.Current}]");
+                                return result3;
+
+                            }).ContinueWith(async (task) =>
+                            {
+                                logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] continue[{task.Result}] ===============================[{SynchronizationContext.Current}]");
+                                return await await task * 2;
+
+                            }).ConfigureAwait(true);
+
+                            logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] task end[{result4}] ===============================[{SynchronizationContext.Current}]");
+
+                            return result4;
+                        });
+
+                        //AggregateExceptionがthrowされる
+                        var result = await task;
+                        logger.LogInformation($"thread:[{Environment.CurrentManagedThreadId:X}] dispatch end[{result}] ===============================[{SynchronizationContext.Current}]");
+                    }
+                }
+            });
+
+            var result = window.SendMessage(0, 1, 2);
+
+            if (!cde.Wait(1000))
+            {
+                Assert.Fail($"{errorMessage} が発生しなかった");
             }
-        });
-
-        var result = window.SendMessage(0, 1, 2);
-
-        if (!cde.Wait(1000))
-        {
-            Assert.Fail($"{errorMessage} が発生しなかった");
         }
     }
 

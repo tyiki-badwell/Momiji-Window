@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Momiji.Core.Buffer;
 using Momiji.Core.Window;
-using Momiji.Interop.User32;
+using User32 = Momiji.Interop.User32.NativeMethods;
 
 namespace MomijiTest.Core.Window.UnitTest;
 
@@ -36,10 +36,11 @@ public partial class UIThreadUnitTest
         public nuint GenerateSubclassId() => throw new NotImplementedException();
         void IWindowMap.Add(IWindowInternal window) => throw new NotImplementedException();
         ValueTask<TResult> IWindowMap.EnqueueAsync<TResult>(Func<IWindowInternal, TResult> item, IWindowInternal window) => throw new NotImplementedException();
-        bool IWindowMap.FindWindow(NativeMethods.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
+        bool IWindowMap.FindWindow(User32.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
         int IWindowMap.GenerateChildId(IWindowInternal window) => throw new NotImplementedException();
+        IReadOnlyCollection<IWindowInternal> IWindowMap.GetSnapshot() => [];
         void IWindowMap.Remove(IWindowInternal window) => throw new NotImplementedException();
-        bool IWindowMap.TryGetWindow(NativeMethods.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
+        bool IWindowMap.TryGetWindow(User32.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
     }
 
     public class WindowMapDummyNoEmpty : IWindowMap
@@ -55,10 +56,11 @@ public partial class UIThreadUnitTest
         public nuint GenerateSubclassId() => throw new NotImplementedException();
         void IWindowMap.Add(IWindowInternal window) => throw new NotImplementedException();
         ValueTask<TResult> IWindowMap.EnqueueAsync<TResult>(Func<IWindowInternal, TResult> item, IWindowInternal window) => throw new NotImplementedException();
-        bool IWindowMap.FindWindow(NativeMethods.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
+        bool IWindowMap.FindWindow(User32.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
         int IWindowMap.GenerateChildId(IWindowInternal window) => throw new NotImplementedException();
+        IReadOnlyCollection<IWindowInternal> IWindowMap.GetSnapshot() => [];
         void IWindowMap.Remove(IWindowInternal window) => throw new NotImplementedException();
-        bool IWindowMap.TryGetWindow(NativeMethods.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
+        bool IWindowMap.TryGetWindow(User32.HWND hwnd, out IWindowInternal window) => throw new NotImplementedException();
     }
 
     public class WindowFunctionDummy0 : IWindowFunction
@@ -71,13 +73,15 @@ public partial class UIThreadUnitTest
         public void Setup()
         {
         }
-        NativeMethods.HWND IWindowFunction.CreateWindow(NativeMethods.WS_EX dwExStyle, nint lpszClassName, string windowTitle, NativeMethods.WS style, int x, int y, int width, int height, NativeMethods.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
-        bool IWindowFunction.MoveWindow(NativeMethods.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
-        void IWindowFunction.PostMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        nint IWindowFunction.SendMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        (nint, Win32Exception) IWindowFunction.SetWindowLong(NativeMethods.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
-        bool IWindowFunction.SetWindowStyle(NativeMethods.HWND hwnd, int style) => throw new NotImplementedException();
-        bool IWindowFunction.ShowWindow(NativeMethods.HWND hwnd, int cmdShow) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.CreateWindow(User32.WS_EX dwExStyle, nint lpszClassName, string windowTitle, User32.WS style, int x, int y, int width, int height, User32.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.DestroyWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.IsCurrentThreadWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.MoveWindow(User32.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
+        void IWindowFunction.PostMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        nint IWindowFunction.SendMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        (nint, Win32Exception) IWindowFunction.SetWindowLong(User32.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
+        bool IWindowFunction.SetWindowStyle(User32.HWND hwnd, int style) => throw new NotImplementedException();
+        bool IWindowFunction.ShowWindow(User32.HWND hwnd, int cmdShow) => throw new NotImplementedException();
     }
 
     public class WindowFunctionDummy1 : IWindowFunction
@@ -90,13 +94,15 @@ public partial class UIThreadUnitTest
         public void Setup()
         {
         }
-        NativeMethods.HWND IWindowFunction.CreateWindow(NativeMethods.WS_EX dwExStyle, nint lpszClassName, string windowTitle, NativeMethods.WS style, int x, int y, int width, int height, NativeMethods.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
-        bool IWindowFunction.MoveWindow(NativeMethods.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
-        void IWindowFunction.PostMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        nint IWindowFunction.SendMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        (nint, Win32Exception) IWindowFunction.SetWindowLong(NativeMethods.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
-        bool IWindowFunction.SetWindowStyle(NativeMethods.HWND hwnd, int style) => throw new NotImplementedException();
-        bool IWindowFunction.ShowWindow(NativeMethods.HWND hwnd, int cmdShow) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.CreateWindow(User32.WS_EX dwExStyle, nint lpszClassName, string windowTitle, User32.WS style, int x, int y, int width, int height, User32.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.DestroyWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.IsCurrentThreadWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.MoveWindow(User32.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
+        void IWindowFunction.PostMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        nint IWindowFunction.SendMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        (nint, Win32Exception) IWindowFunction.SetWindowLong(User32.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
+        bool IWindowFunction.SetWindowStyle(User32.HWND hwnd, int style) => throw new NotImplementedException();
+        bool IWindowFunction.ShowWindow(User32.HWND hwnd, int cmdShow) => throw new NotImplementedException();
     }
 
     public class WindowFunctionDummy2 : IWindowFunction
@@ -109,13 +115,15 @@ public partial class UIThreadUnitTest
         public void Setup()
         {
         }
-        NativeMethods.HWND IWindowFunction.CreateWindow(NativeMethods.WS_EX dwExStyle, nint lpszClassName, string windowTitle, NativeMethods.WS style, int x, int y, int width, int height, NativeMethods.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
-        bool IWindowFunction.MoveWindow(NativeMethods.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
-        void IWindowFunction.PostMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        nint IWindowFunction.SendMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        (nint, Win32Exception) IWindowFunction.SetWindowLong(NativeMethods.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
-        bool IWindowFunction.SetWindowStyle(NativeMethods.HWND hwnd, int style) => throw new NotImplementedException();
-        bool IWindowFunction.ShowWindow(NativeMethods.HWND hwnd, int cmdShow) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.CreateWindow(User32.WS_EX dwExStyle, nint lpszClassName, string windowTitle, User32.WS style, int x, int y, int width, int height, User32.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.DestroyWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.IsCurrentThreadWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.MoveWindow(User32.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
+        void IWindowFunction.PostMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        nint IWindowFunction.SendMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        (nint, Win32Exception) IWindowFunction.SetWindowLong(User32.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
+        bool IWindowFunction.SetWindowStyle(User32.HWND hwnd, int style) => throw new NotImplementedException();
+        bool IWindowFunction.ShowWindow(User32.HWND hwnd, int cmdShow) => throw new NotImplementedException();
     }
 
     public class WindowFunctionDummy3 : IWindowFunction
@@ -128,13 +136,15 @@ public partial class UIThreadUnitTest
         public void Setup()
         {
         }
-        NativeMethods.HWND IWindowFunction.CreateWindow(NativeMethods.WS_EX dwExStyle, nint lpszClassName, string windowTitle, NativeMethods.WS style, int x, int y, int width, int height, NativeMethods.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
-        bool IWindowFunction.MoveWindow(NativeMethods.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
-        void IWindowFunction.PostMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        nint IWindowFunction.SendMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        (nint, Win32Exception) IWindowFunction.SetWindowLong(NativeMethods.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
-        bool IWindowFunction.SetWindowStyle(NativeMethods.HWND hwnd, int style) => throw new NotImplementedException();
-        bool IWindowFunction.ShowWindow(NativeMethods.HWND hwnd, int cmdShow) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.CreateWindow(User32.WS_EX dwExStyle, nint lpszClassName, string windowTitle, User32.WS style, int x, int y, int width, int height, User32.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.DestroyWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.IsCurrentThreadWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.MoveWindow(User32.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
+        void IWindowFunction.PostMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        nint IWindowFunction.SendMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        (nint, Win32Exception) IWindowFunction.SetWindowLong(User32.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
+        bool IWindowFunction.SetWindowStyle(User32.HWND hwnd, int style) => throw new NotImplementedException();
+        bool IWindowFunction.ShowWindow(User32.HWND hwnd, int cmdShow) => throw new NotImplementedException();
     }
 
     public class WindowFunctionDummy258 : IWindowFunction
@@ -147,13 +157,15 @@ public partial class UIThreadUnitTest
         public void Setup()
         {
         }
-        NativeMethods.HWND IWindowFunction.CreateWindow(NativeMethods.WS_EX dwExStyle, nint lpszClassName, string windowTitle, NativeMethods.WS style, int x, int y, int width, int height, NativeMethods.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
-        bool IWindowFunction.MoveWindow(NativeMethods.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
-        void IWindowFunction.PostMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        nint IWindowFunction.SendMessage(NativeMethods.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
-        (nint, Win32Exception) IWindowFunction.SetWindowLong(NativeMethods.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
-        bool IWindowFunction.SetWindowStyle(NativeMethods.HWND hwnd, int style) => throw new NotImplementedException();
-        bool IWindowFunction.ShowWindow(NativeMethods.HWND hwnd, int cmdShow) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.CreateWindow(User32.WS_EX dwExStyle, nint lpszClassName, string windowTitle, User32.WS style, int x, int y, int width, int height, User32.HWND hwndParent, nint hMenu, nint hInst) => throw new NotImplementedException();
+        User32.HWND IWindowFunction.DestroyWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.IsCurrentThreadWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        bool IWindowFunction.MoveWindow(User32.HWND hwnd, int x, int y, int width, int height, bool repaint) => throw new NotImplementedException();
+        void IWindowFunction.PostMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        nint IWindowFunction.SendMessage(User32.HWND hwnd, uint nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
+        (nint, Win32Exception) IWindowFunction.SetWindowLong(User32.HWND hwnd, int nIndex, nint dwNewLong) => throw new NotImplementedException();
+        bool IWindowFunction.SetWindowStyle(User32.HWND hwnd, int style) => throw new NotImplementedException();
+        bool IWindowFunction.ShowWindow(User32.HWND hwnd, int cmdShow) => throw new NotImplementedException();
     }
 
     private static IHost Setup()
@@ -165,10 +177,13 @@ public partial class UIThreadUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
+            services.AddSingleton<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy0>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -189,10 +204,13 @@ public partial class UIThreadUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
+            services.AddSingleton<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy1>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -213,10 +231,13 @@ public partial class UIThreadUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
+            services.AddSingleton<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy2>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -237,10 +258,13 @@ public partial class UIThreadUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
+            services.AddSingleton<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy3>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -261,10 +285,13 @@ public partial class UIThreadUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
+            services.AddSingleton<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummy>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
             services.AddSingleton<IWindowFunction, WindowFunctionDummy258>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
@@ -285,11 +312,14 @@ public partial class UIThreadUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
+            services.AddSingleton<IUIThreadShutdownCoodinator, UIThreadShutdownCoodinator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowManager, WindowManager>();
             services.AddSingleton<IWindowMap, WindowMapDummyNoEmpty>();
+            services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
-            services.AddSingleton<IWindowFunction, WindowFunctionDummy0>();
+            services.AddSingleton<IWindowDispatcher, WindowDispatcher>();
+            services.AddSingleton<IWindowFunction, WindowFunction>();
             services.AddSingleton<IWindowFactory, WindowFactory>();
             services.AddSingleton<IWindowClassManager, WindowClassManager>();
             services.AddSingleton<IDispatcherQueue, DispatcherQueue>();
@@ -306,25 +336,25 @@ public partial class UIThreadUnitTest
         using var host = Setup();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -337,25 +367,25 @@ public partial class UIThreadUnitTest
         using var host = Setup();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         await using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
     }
@@ -366,25 +396,25 @@ public partial class UIThreadUnitTest
         using var host = Setup();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         await using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -402,25 +432,25 @@ public partial class UIThreadUnitTest
             void Run()
             {
                 var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+                var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
                 var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
                 var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
                 var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
                 var windowManager = host.Services.GetRequiredService<IWindowManager>();
-                var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+                var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
                 var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-                var windowMap = host.Services.GetRequiredService<IWindowMap>();
                 var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
                 var _ = new UIThread(
                     logger,
                     uiThreadActivator,
+                    uiThreadShutdownCoodinator,
                     dispatcherQueue,
                     dispatcherQueueTaskExecutor,
                     context,
                     windowManager,
-                    windowProcedure,
+                    windowDispatcher,
                     windowFunction,
-                    windowMap,
                     onUnhandledExceptionHandler
                 );
             }
@@ -439,25 +469,25 @@ public partial class UIThreadUnitTest
         using var host = Setup();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
         thread.Dispose();
@@ -470,25 +500,25 @@ public partial class UIThreadUnitTest
         using var host = Setup();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -524,25 +554,25 @@ public partial class UIThreadUnitTest
         using var host = Setup1();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -566,25 +596,25 @@ public partial class UIThreadUnitTest
         using var host = Setup2();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -608,25 +638,25 @@ public partial class UIThreadUnitTest
         using var host = Setup3();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -658,25 +688,25 @@ public partial class UIThreadUnitTest
         using var host = Setup258();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -694,90 +724,6 @@ public partial class UIThreadUnitTest
         await task.ConfigureAwait(false);
     }
 
-    [TestMethod]
-    public async Task TestRunMessageLoopNoEmptyCancel()
-    {
-        using var host = SetupNoEmpty();
-        var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
-        var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
-        var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
-        var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
-        var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
-        var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
-        var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
-        var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
-
-        using var thread = new UIThread(
-            logger,
-            uiThreadActivator,
-            dispatcherQueue,
-            dispatcherQueueTaskExecutor,
-            context,
-            windowManager,
-            windowProcedure,
-            windowFunction,
-            windowMap,
-            onUnhandledExceptionHandler
-        );
-
-        var tcs = new TaskCompletionSource<IUIThread>(TaskCreationOptions.AttachedToParent | TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var task = TestTool.RunThread(() =>
-        {
-            thread.RunMessageLoop(tcs);
-            logger.LogInformation("loop end");
-        });
-
-        var uiThread = await tcs.Task.ConfigureAwait(false);
-
-        await thread.CancelAsync().ConfigureAwait(false);
-        await task.ConfigureAwait(false);
-    }
-
-    [TestMethod]
-    public async Task TestRunMessageLoopNoEmptyDispose()
-    {
-        using var host = SetupNoEmpty();
-        var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
-        var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
-        var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
-        var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
-        var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
-        var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
-        var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
-        var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
-
-        var thread = new UIThread(
-            logger,
-            uiThreadActivator,
-            dispatcherQueue,
-            dispatcherQueueTaskExecutor,
-            context,
-            windowManager,
-            windowProcedure,
-            windowFunction,
-            windowMap,
-            onUnhandledExceptionHandler
-        );
-
-        var tcs = new TaskCompletionSource<IUIThread>(TaskCreationOptions.AttachedToParent | TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var task = TestTool.RunThread(() =>
-        {
-            thread.RunMessageLoop(tcs);
-            logger.LogInformation("loop end");
-        });
-
-        var uiThread = await tcs.Task.ConfigureAwait(false);
-
-        thread.Dispose();
-
-        await task.ConfigureAwait(false);
-    }
 
     [TestMethod]
     public async Task TestCancelErrorInDispose()
@@ -785,25 +731,25 @@ public partial class UIThreadUnitTest
         using var host = Setup3();
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -829,25 +775,25 @@ public partial class UIThreadUnitTest
         var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
 
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+        var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
         var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
         var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
         var windowManager = host.Services.GetRequiredService<IWindowManager>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
         var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
         var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
         var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
         using var thread = new UIThread(
             logger,
             uiThreadActivator,
+            uiThreadShutdownCoodinator,
             dispatcherQueue,
             dispatcherQueueTaskExecutor,
             context,
             windowManager,
-            windowProcedure,
+            windowDispatcher,
             windowFunction,
-            windowMap,
             onUnhandledExceptionHandler
         );
 
@@ -893,25 +839,25 @@ public partial class UIThreadUnitTest
             using var host = Setup();
             var logger = host.Services.GetRequiredService<ILogger<UIThread>>();
             var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
+            var uiThreadShutdownCoodinator = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
             var dispatcherQueue = host.Services.GetRequiredService<IDispatcherQueue>();
             var dispatcherQueueTaskExecutor = host.Services.GetRequiredService<IDispatcherQueueTaskExecutor>();
             var windowManager = host.Services.GetRequiredService<IWindowManager>();
-            var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
+            var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
             var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-            var windowMap = host.Services.GetRequiredService<IWindowMap>();
             var context = host.Services.GetRequiredService<IDispatcherQueueSynchronizationContext>();
             var onUnhandledExceptionHandler = host.Services.GetRequiredService<IOnUnhandledExceptionHandler>();
 
             using var thread = new UIThread(
                 logger,
                 uiThreadActivator,
+                uiThreadShutdownCoodinator,
                 dispatcherQueue,
                 dispatcherQueueTaskExecutor,
                 context,
                 windowManager,
-                windowProcedure,
+                windowDispatcher,
                 windowFunction,
-                windowMap,
                 onUnhandledExceptionHandler
             );
 

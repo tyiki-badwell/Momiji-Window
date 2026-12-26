@@ -111,6 +111,7 @@ internal sealed partial class WindowClass : IWindowClass
         if (_lpszClassNameRegist != default)
         {
             _lpszClassNameRegist.Dispose();
+            _lpszClassNameRegist = default;
         }
     }
 

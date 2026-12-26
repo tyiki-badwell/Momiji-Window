@@ -1,12 +1,18 @@
 ﻿using Microsoft.Extensions.Logging;
 using Momiji.Internal.Window;
+using User32 = Momiji.Interop.User32.NativeMethods;
 
 namespace Momiji.Core.Window;
 
 internal interface IWindowFactory
 {
-    IWindowInternal CreateNativeWindow();
-    IWindowInternal CreateNativeSubclassWindow();
+    ValueTask<IWindowInternal> CreateNativeWindowAsync(
+        IWindowManager.CreateWindowParameter parameter
+    );
+
+    IWindowInternal CreateNativeSubclassWindow(
+        User32.HWND childHWnd
+    );
 }
 
 internal sealed partial class WindowFactory : IWindowFactory
@@ -42,26 +48,68 @@ internal sealed partial class WindowFactory : IWindowFactory
         _windowClassManager = windowClassManager;
     }
 
-    public IWindowInternal CreateNativeWindow()
+    public async ValueTask<IWindowInternal> CreateNativeWindowAsync(
+        IWindowManager.CreateWindowParameter parameter
+    )
     {
         _logger.LogWithLine(LogLevel.Trace, "CreateNativeWindow", Environment.CurrentManagedThreadId);
-        return new NativeWindow(
+        var window = new NativeWindow(
             _loggerFactory,
             _windowMap,
             _windowFunction,
             _windowProcedure,
             _windowClassManager
         );
+        var parameter_ = new NativeWindow.Parameter()
+        {
+            parameter = parameter
+        };
+        try
+        {
+            return await _windowMap.EnqueueAsync((window) =>
+            {
+                window.Initialize(parameter_);
+                return window;
+            }, window);
+        }
+        catch (Exception e)
+        {
+            _logger.LogWithLine(LogLevel.Error, e, "Initialize failed.", Environment.CurrentManagedThreadId);
+            window.Dispose();
+            throw;
+        }
     }
-    public IWindowInternal CreateNativeSubclassWindow()
+
+    public IWindowInternal CreateNativeSubclassWindow(
+        User32.HWND childHWnd
+    )
     {
         _logger.LogWithLine(LogLevel.Trace, "CreateNativeSubclassWindow", Environment.CurrentManagedThreadId);
-        return new SubClassNativeWindow2(
+        var window = new SubClassNativeWindow2(
             _loggerFactory,
             _windowMap,
             _windowFunction,
             _windowProcedure
         );
+
+        var parameter_ = new SubClassNativeWindow2.Parameter()
+        {
+            childHWnd = childHWnd
+        };
+        try
+        {
+            window.Initialize(parameter_);
+        }
+        catch (Exception e)
+        {
+            window.Dispose();
+            _logger.LogWithLine(LogLevel.Error, e, "Initialize failed.", Environment.CurrentManagedThreadId);
+            throw;
+        }
+
+        _windowMap.Add(window);
+
+        return window;
     }
 
 }
