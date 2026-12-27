@@ -9,6 +9,7 @@ using User32 = Momiji.Interop.User32.NativeMethods;
 namespace MomijiTest.Core.Window.IntegrationTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowProcedureIntegrationTest
 {
     public WindowProcedureIntegrationTest()
@@ -81,50 +82,45 @@ public partial class WindowProcedureIntegrationTest
             var uiThreadActivator = scope.ServiceProvider.GetRequiredService<IUIThreadActivator>();
 
             var handler = scope.ServiceProvider.GetRequiredService<IWindowMessageHandler>();
+            var mapper = scope.ServiceProvider.GetRequiredService<IWindowMessageMapper>();
             var disp = scope.ServiceProvider.GetRequiredService<IWindowDispatcher>();
             var func = scope.ServiceProvider.GetRequiredService<IWindowFunction>();
 
-            handler.OnWindowMessage += (hwnd, message) =>
+            mapper.AddWndProc(0, beforeHandler: (hwnd, message) =>
             {
                 logger.LogInformation($"Åöthread:[{Environment.CurrentManagedThreadId:X}] OnWindowMessage {hwnd:X} {message}");
 
-                if (message.Msg == 0)
-                {
-                    Thread.Sleep(200);
+                Thread.Sleep(200);
 
-                    try
+                try
+                {
+                    if (error)
                     {
-                        if (error)
-                        {
-                            throw new TestException($"{message}");
-                        }
-                    }
-                    finally
-                    {
-                        windowMessageEvent.Set();
+                        throw new TestException($"{message}");
                     }
                 }
-            };
+                finally
+                {
+                    windowMessageEvent.Set();
+                }
+            });
 
-            handler.OnThreadMessage += (message) =>
+            mapper.AddThreadMessage(0, (message) =>
             {
                 logger.LogInformation($"Åöthread:[{Environment.CurrentManagedThreadId:X}] OnThreadMessage {message}");
-                if (message.Msg == 0)
+                Thread.Sleep(200);
+                try
                 {
-                    Thread.Sleep(200);
-                    try
+                    if (error)
                     {
-                        if (error)
-                        {
-                            throw new TestException($"{message}");
-                        }
-                    }
-                    finally
-                    {
-                        threadMessageEvent.Set();
+                        throw new TestException($"{message}");
                     }
                 }
-            };
+                finally
+                {
+                    threadMessageEvent.Set();
+                }
+            });
 
             using var active = uiThreadActivator.Activate();
             logger.LogInformation($"Åöthread:[{Environment.CurrentManagedThreadId:X}] task start");

@@ -1,323 +1,64 @@
-﻿using System.ComponentModel;
-using System.Runtime.InteropServices;
+﻿using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Momiji.Internal.Window;
-using User32 = Momiji.Interop.User32.NativeMethods;
 
 namespace Momiji.Core.Window;
 
-internal sealed partial class WindowManager : IWindowManager, IDisposable
+internal interface IWindowManager
 {
-    private bool _disposed;
+    ValueTask<TResult> EnqueueAsync<TResult>(Func<IWindowInternal, TResult> item, IWindowInternal window);
+    int GenerateChildId(IWindowInternal window);
+    nuint GenerateSubclassId();
+}
 
+internal sealed partial class WindowManager : IWindowManager
+{
     private readonly ILogger<WindowManager> _logger;
-    private readonly IWindowMessageHandler _windowMessageHandler;
-    private readonly IDispatcherQueueSynchronizationContext _dispatcherQueueSynchronizationContext;
-    private readonly IWindowMap _windowMap;
-    private readonly IWindowFactory _windowFactory;
-
+    private readonly IDispatcherQueue _dispatcherQueue;
+    private readonly IWindowCallStack _windowCallStack;
+    private readonly ConcurrentDictionary<int, WeakReference<IWindowInternal>> _childIdMap = [];
+    private int childId;
+    private uint subclassId;
 
     public WindowManager(
         ILogger<WindowManager> logger,
-        IWindowMap windowMap,
-        IWindowMessageHandler windowMessageHandler,
-        IWindowFactory windowFactory,
-        IDispatcherQueueSynchronizationContext dispatcherQueueSynchronizationContext
+        IDispatcherQueue dispatcherQueue,
+        IWindowCallStack windowCallStack
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(windowMap);
-        ArgumentNullException.ThrowIfNull(windowMessageHandler);
-        ArgumentNullException.ThrowIfNull(windowFactory);
-        ArgumentNullException.ThrowIfNull(dispatcherQueueSynchronizationContext);
+        ArgumentNullException.ThrowIfNull(dispatcherQueue);
+        ArgumentNullException.ThrowIfNull(windowCallStack);
 
         _logger = logger;
 
-        _dispatcherQueueSynchronizationContext = dispatcherQueueSynchronizationContext;
-
-        _windowMap = windowMap;
-        _windowFactory = windowFactory;
-
-        _windowMessageHandler = windowMessageHandler;
-        _windowMessageHandler.OnWindowMessage += OnWindowMessage;
+        _dispatcherQueue = dispatcherQueue;
+        _windowCallStack = windowCallStack;
     }
 
-    ~WindowManager()
+    public async ValueTask<TResult> EnqueueAsync<TResult>(Func<IWindowInternal, TResult> item, IWindowInternal window)
     {
-        Dispose(false);
-    }
+        _logger.LogWithLine(LogLevel.Trace, "EnqueueAsync", Environment.CurrentManagedThreadId);
 
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    private void Dispose(bool disposing)
-    {
-        if (Interlocked.CompareExchange(ref _disposed, true, false) == true)
+        TResult func()
         {
-            _logger.LogWithLine(LogLevel.Information, "already disposed", Environment.CurrentManagedThreadId);
-            return;
+            return _windowCallStack.InvokeWithContext(item, window);
         }
 
-        if (disposing)
-        {
-            _logger.LogWithLine(LogLevel.Information, "disposing", Environment.CurrentManagedThreadId);
-
-            _windowMessageHandler.OnWindowMessage -= OnWindowMessage;
-        }
+        return await _dispatcherQueue.EnqueueAsync(func);
     }
 
-    public async ValueTask<IWindow> CreateWindowAsync(
-        IWindowManager.CreateWindowParameter parameter
-    )
+    public int GenerateChildId(IWindowInternal window)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return await _windowFactory.CreateNativeWindowAsync(parameter);
+        var id = Interlocked.Increment(ref childId);
+        _childIdMap.TryAdd(id, new(window));
+        return id;
     }
 
-    private void OnWindowMessage(User32.HWND hwnd, IWindowManager.IMessage message)
+    public nuint GenerateSubclassId()
     {
-        _logger.LogWithMsg(LogLevel.Trace, "OnWindowMessage", hwnd, message, Environment.CurrentManagedThreadId);
-
-        using var switchContext = new DispatcherQueueSynchronizationContextScope(_dispatcherQueueSynchronizationContext, _logger);
-
-        try
-        {
-            WindowDebug.CheckDpiAwarenessContext(_logger, hwnd);
-
-            WndProcBefore(hwnd, message);
-            if (message.Handled)
-            {
-                return;
-            }
-
-            if (_windowMap.TryGetWindow(hwnd, out var window))
-            {
-                //ウインドウに流す
-                window.OnMessage(message);
-
-                WndProcAfter(window, message);
-            }
-            else
-            {
-                _logger.LogWithMsg(LogLevel.Trace, "unkown window handle", hwnd, message, Environment.CurrentManagedThreadId);
-                CallOriginalWindowProc(hwnd, message);
-            }
-        }
-        catch (Exception)
-        {
-            //msgによってreturnを分ける
-            WndProcError(hwnd, message);
-            throw;
-        }
+        var id = Interlocked.Increment(ref subclassId);
+        return id;
     }
-
-    private void WndProcBefore(User32.HWND hwnd, IWindowManager.IMessage message)
-    {
-        switch (message.Msg)
-        {
-            case 0x0081://WM_NCCREATE
-                _logger.LogWithHWnd(LogLevel.Trace, "WM_NCCREATE Before", hwnd, Environment.CurrentManagedThreadId);
-                OnWM_NCCREATE_Before(hwnd);
-                break;
-
-            case 0x0210://WM_PARENTNOTIFY
-                _logger.LogWithHWnd(LogLevel.Trace, "WM_PARENTNOTIFY Before", hwnd, Environment.CurrentManagedThreadId);
-                OnWM_PARENTNOTIFY_Before(hwnd, message.WParam, message.LParam);
-                break;
-        }
-    }
-
-    /*
-    private void OnWM_COMMAND(User32.HWND hwnd, nint wParam, nint lParam)
-    {
-        //WParam 上位ワード　0：メニュー／1：アクセラレータ／その他：ボタン識別子　下位ワード　識別子
-        //LParam ウインドウハンドル
-        var wParamHi = (wParam & 0xFFFF0000) >> 16;
-        var childId = (int)(wParam & 0xFFFF);
-        var childHWnd = (User32.HWND)lParam;
-        _logger.LogWithHWnd(LogLevel.Trace, $"WM_COMMAND [wParamHi:{wParamHi:X}][childId:{childId}] [childHWnd:{childHWnd}]", hwnd, Environment.CurrentManagedThreadId);
-
-        if (_childIdMap.TryGetValue(childId, out var window))
-        {
-            //管理下にあるコントロール
-
-            if (_windowMap.TryGetValue(childHWnd, out var window2))
-            {
-                //既に管理対象のwindowだった
-                _logger.LogWithHWnd(LogLevel.Trace, $"is managed window childHWnd:[{childHWnd}][{window2.Handle:X}]", hwnd, Environment.CurrentManagedThreadId);
-            }
-            else
-            {
-                //TODO windowに、HWNDのアサインとWndProcの差し替えを設ける
-
-                //最速でHWNDを受け取る
-                window._hWindow = childHWnd;
-                if (_windowMap.TryAdd(childHWnd, window))
-                {
-                    _logger.LogWithHWnd(LogLevel.Information, "add window map", childHWnd, Environment.CurrentManagedThreadId);
-                }
-                else
-                {
-                    throw new WindowException($"failed add window map hwnd:[{childHWnd}]");
-                }
-
-                BindWndProc(hwnd, childHWnd);
-            }
-        }
-
-    }
-    */
-
-    private void OnWM_PARENTNOTIFY_Before(User32.HWND hwnd, nint wParam, nint lParam)
-    {
-        //WParam 子のウインドウメッセージ
-        //LParam 下位ワード　X座標／上位ワード　Y座標
-
-        var msg = wParam & 0xFFFF;
-        var childId = (wParam & 0xFFFF0000) >> 16;
-        if (_logger.IsEnabled(LogLevel.Trace))
-        {
-            _logger.LogWithHWnd(LogLevel.Trace, $"WM_PARENTNOTIFY [msg:{msg:X}][childId:{childId}] {wParam:X}", hwnd, Environment.CurrentManagedThreadId);
-        }
-
-        switch (msg)
-        {
-            case 0x0001: //WM_CREATE
-                {
-                    if (_logger.IsEnabled(LogLevel.Trace))
-                    {
-                        _logger.LogWithHWnd(LogLevel.Trace, $"WM_PARENTNOTIFY WM_CREATE {wParam:X}", hwnd, Environment.CurrentManagedThreadId);
-                    }
-                    var childHWnd = (User32.HWND)lParam;
-
-                    if (_windowMap.FindWindow(childHWnd, out var childWindow))
-                    {
-                        //既に管理対象のwindowだった
-                        if (_logger.IsEnabled(LogLevel.Trace))
-                        {
-                            _logger.LogWithHWnd(LogLevel.Trace, $"is managed window childHWnd:[{childHWnd}][{childWindow.Handle:X}]", hwnd, Environment.CurrentManagedThreadId);
-                        }
-                    }
-                    else
-                    {
-                        var _ = _windowFactory.CreateNativeSubclassWindow(childHWnd);
-                    }
-
-                    break;
-                }
-            case 0x0002: //WM_DESTROY
-                {
-                    if (_logger.IsEnabled(LogLevel.Trace))
-                    {
-                        _logger.LogWithHWnd(LogLevel.Trace, $"WM_PARENTNOTIFY WM_DESTROY {wParam:X}", hwnd, Environment.CurrentManagedThreadId);
-                    }
-                    var childHWnd = (User32.HWND)lParam;
-
-                    if (_windowMap.FindWindow(childHWnd, out var childWindow))
-                    {
-                        //既に管理対象のwindowだった
-                        if (_logger.IsEnabled(LogLevel.Trace))
-                        {
-                            _logger.LogWithHWnd(LogLevel.Trace, $"is managed window childHWnd:[{childHWnd}][{childWindow.Handle:X}]", hwnd, Environment.CurrentManagedThreadId);
-                        }
-
-                        _windowMap.Remove(childWindow);
-                    }
-                    else
-                    {
-                        //UnbindWndProc(hwnd, childHWnd);
-                    }
-                    break;
-                }
-        }
-    }
-
-    private void OnWM_NCCREATE_Before(User32.HWND hwnd)
-    {
-        //TODO トップレベルウインドウだったときのみ呼び出す
-        if (!User32.EnableNonClientDpiScaling(hwnd))
-        {
-            var error = new Win32Exception();
-            _logger.LogWithHWndAndError(LogLevel.Error, "EnableNonClientDpiScaling failed", hwnd, error.ToString(), Environment.CurrentManagedThreadId);
-        }
-    }
-
-    private void WndProcError(User32.HWND hwnd, IWindowManager.IMessage message)
-    {
-        if (_logger.IsEnabled(LogLevel.Trace))
-        {
-            _logger.LogWithHWnd(LogLevel.Trace, $"WndProcError [{SynchronizationContext.Current}]", hwnd, Environment.CurrentManagedThreadId);
-        }
-
-        switch (message.Msg)
-        {
-            case 0x0001://WM_CREATE
-                _logger.LogWithHWnd(LogLevel.Error, "WM_CREATE error", hwnd, Environment.CurrentManagedThreadId);
-                message.Result = -1;
-                message.Handled = true;
-                break;
-
-            case 0x0081://WM_NCCREATE
-                _logger.LogWithHWnd(LogLevel.Error, "WM_NCCREATE error", hwnd, Environment.CurrentManagedThreadId);
-                message.Result = -1;
-                message.Handled = true;
-                break;
-        }
-    }
-
-    private void WndProcAfter(IWindowInternal window, IWindowManager.IMessage message)
-    {
-        if (_logger.IsEnabled(LogLevel.Trace))
-        {
-            _logger.LogWithHWnd(LogLevel.Trace, $"WndProcAfter [{SynchronizationContext.Current}]", window.HWND, Environment.CurrentManagedThreadId);
-        }
-
-        switch (message.Msg)
-        {
-            case 0x0081://WM_NCCREATE
-                _logger.LogWithHWnd(LogLevel.Trace, "WM_NCCREATE After", window.HWND, Environment.CurrentManagedThreadId);
-                OnWM_NCCREATE_After(window);
-                break;
-
-            case 0x0082://WM_NCDESTROY
-                _logger.LogWithHWnd(LogLevel.Trace, "WM_NCDESTROY After", window.HWND, Environment.CurrentManagedThreadId);
-                OnWM_NCDESTROY_After(window);
-                break;
-        }
-    }
-
-    private void OnWM_NCCREATE_After(IWindowInternal window)
-    {
-        //作成に成功してからWindowMapに入れる
-        _windowMap.Add(window);
-    }
-
-    private void OnWM_NCDESTROY_After(IWindowInternal window)
-    {
-        //destory済としてマーク
-        //TODO 他の表現にする
-        //window.HWND = User32.HWND.None;
-        _windowMap.Remove(window);
-    }
-
-    private void CallOriginalWindowProc(User32.HWND hwnd, IWindowManager.IMessage message)
-    {
-        var isWindowUnicode = User32.IsWindowUnicode(hwnd);
-
-        _logger.LogWithMsg(LogLevel.Trace, "DefWindowProc", hwnd, message, Environment.CurrentManagedThreadId);
-        message.Result = isWindowUnicode
-            ? User32.DefWindowProcW(hwnd, (uint)message.Msg, message.WParam, message.LParam)
-            : User32.DefWindowProcA(hwnd, (uint)message.Msg, message.WParam, message.LParam)
-            ;
-        message.Handled = true;
-        var error = Marshal.GetLastPInvokeError();
-        if (_logger.IsEnabled(LogLevel.Trace))
-        {
-            _logger.LogWithMsgAndError(LogLevel.Trace, "DefWindowProc result", hwnd, message, error.ToString(), Environment.CurrentManagedThreadId);
-        }
-    }
-
 }
+

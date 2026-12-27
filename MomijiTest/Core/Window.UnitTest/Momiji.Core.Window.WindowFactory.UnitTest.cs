@@ -1,12 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Momiji.Core.Window;
-using User32 = Momiji.Interop.User32.NativeMethods;
 
 namespace MomijiTest.Core.Window.UnitTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowFactoryUnitTest
 {
     public WindowFactoryUnitTest()
@@ -29,8 +28,13 @@ public partial class WindowFactoryUnitTest
         builder.ConfigureServices((hostContext, services) =>
         {
             services.AddSingleton<IDispatcherQueue, DispatcherQueue>();
-            services.AddSingleton<IWindowMap, WindowMap>();
+            services.AddSingleton<IDispatcherQueueSynchronizationContext, DispatcherQueueSynchronizationContext>();
+            services.AddSingleton<IWindowManager, WindowManager>();
+            services.AddSingleton<IWindowFactoryInternal, WindowFactoryInternal>();
+            services.AddSingleton<IWindowCallStack, WindowCallStack>();
             services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
+            services.AddSingleton<IWindowMessageMapper, WindowMessageMapper>();
+            services.AddSingleton<IWindowMap, WindowMap>();
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
             services.AddSingleton<IWindowFunction, WindowFunction>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
@@ -44,18 +48,10 @@ public partial class WindowFactoryUnitTest
     public async Task TestConstructor()
     {
         using var host = Setup();
-        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
-        var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
-        var windowClassManager = host.Services.GetRequiredService<IWindowClassManager>();
+        var windowFactoryInternal = host.Services.GetRequiredService<IWindowFactoryInternal>();
 
         var manager = new WindowFactory(
-            loggerFactory,
-            windowMap,
-            windowFunction,
-            windowProcedure,
-            windowClassManager
+            windowFactoryInternal
         );
 
     }
@@ -64,60 +60,22 @@ public partial class WindowFactoryUnitTest
     public async Task TestCreateNativeWindowFail()
     {
         using var host = Setup();
-        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
-        var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
-        var windowClassManager = host.Services.GetRequiredService<IWindowClassManager>();
+        var windowFactoryInternal = host.Services.GetRequiredService<IWindowFactoryInternal>();
 
         var manager = new WindowFactory(
-            loggerFactory,
-            windowMap,
-            windowFunction,
-            windowProcedure,
-            windowClassManager
+            windowFactoryInternal
         );
 
-        var param = new IWindowManager.CreateWindowParameter();
+        var param = new IWindowFactory.CreateWindowParameter();
 
         try
         {
-            using var window = await manager.CreateNativeWindowAsync(param);
+            using var window = await manager.CreateWindowAsync(param);
             Assert.Fail();
         }
-        catch (Exception e)
+        catch (Exception)
         {
             //OK
-        }
-    }
-
-    [TestMethod]
-    public async Task TestCreateNativeSubclassWindowFail()
-    {
-        using var host = Setup();
-        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
-        var windowMap = host.Services.GetRequiredService<IWindowMap>();
-        var windowFunction = host.Services.GetRequiredService<IWindowFunction>();
-        var windowProcedure = host.Services.GetRequiredService<IWindowProcedure>();
-        var windowClassManager = host.Services.GetRequiredService<IWindowClassManager>();
-
-        var manager = new WindowFactory(
-            loggerFactory,
-            windowMap,
-            windowFunction,
-            windowProcedure,
-            windowClassManager
-        );
-
-        var param = User32.HWND.None;
-        try
-        {
-            using var window = manager.CreateNativeSubclassWindow(param);
-            Assert.Fail();
-        }
-        catch (Exception e)
-        {
-            //OK        
         }
     }
 

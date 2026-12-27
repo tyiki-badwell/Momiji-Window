@@ -8,6 +8,7 @@ using User32 = Momiji.Interop.User32.NativeMethods;
 namespace MomijiTest.Core.Window.IntegrationTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowClassIntegrationTest
 {
     public WindowClassIntegrationTest()
@@ -33,7 +34,7 @@ public partial class WindowClassIntegrationTest
         return builder.Build();
     }
 
-    private sealed record class Message : IWindowManager.IMessage
+    private sealed record class Message : IWindowFactory.IMessage
     {
         public required int Msg
         {
@@ -92,17 +93,17 @@ public partial class WindowClassIntegrationTest
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger<WindowClassIntegrationTest>();
         var proc = host.Services.GetRequiredService<IWindowProcedure>();
-        var handler = host.Services.GetRequiredService<IWindowMessageHandler>();
+        var mapper = host.Services.GetRequiredService<IWindowMessageMapper>();
 
         using var clazz = new WindowClass(
             loggerFactory,
             proc
         );
 
-        handler.OnWindowMessage += (hwnd, message) =>
+        mapper.AddWndProc(0, beforeHandler: (hwnd, message) =>
         {
             logger.LogInformation($"Åöthread:[{Environment.CurrentManagedThreadId:X}] OnWindowMessage {hwnd:X} {message}");
-        };
+        });
 
         using var windowClass = new WindowClass(loggerFactory, proc);
 

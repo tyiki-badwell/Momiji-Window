@@ -103,7 +103,7 @@ public partial class UIThreadMapUnitTest
 
     internal class UIThreadDummy : IUIThreadInternal
     {
-        public IWindowManager WindowManager => throw new NotImplementedException();
+        public IWindowFactory WindowFactory => throw new NotImplementedException();
 
         public event IUIThread.InactivatedEventHandler? OnInactivated;
 
@@ -163,7 +163,7 @@ public partial class UIThreadMapUnitTest
 
     internal class UIThreadDummyCancelAsyncError : IUIThreadInternal
     {
-        public IWindowManager WindowManager => throw new NotImplementedException();
+        public IWindowFactory WindowFactory => throw new NotImplementedException();
 
         public event IUIThread.InactivatedEventHandler? OnInactivated;
 
@@ -179,7 +179,7 @@ public partial class UIThreadMapUnitTest
 
     internal class UIThreadDummyCancelAsyncEndless : IUIThreadInternal
     {
-        public IWindowManager WindowManager => throw new NotImplementedException();
+        public IWindowFactory WindowFactory => throw new NotImplementedException();
 
         public event IUIThread.InactivatedEventHandler? OnInactivated;
 

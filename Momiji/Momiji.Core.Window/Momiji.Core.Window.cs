@@ -30,7 +30,7 @@ public interface IUIThreadFactory
 
 public interface IUIThread
 {
-    IWindowManager WindowManager { get; }
+    IWindowFactory WindowFactory { get; }
     ValueTask CancelAsync();
     ValueTask<TResult> EnqueueAsync<TResult>(Func<TResult> item);
 
@@ -38,7 +38,7 @@ public interface IUIThread
     event InactivatedEventHandler OnInactivated;
 }
 
-public interface IWindowManager
+public interface IWindowFactory
 {
     interface IMessage
     {
@@ -82,20 +82,4 @@ public interface IWindow : IDisposable
 {
     nint Handle { get; }
     ValueTask<T> EnqueueAsync<T>(Func<IWindow, T> func);
-
-    nint SendMessage(
-        int nMsg,
-        nint wParam,
-        nint lParam
-    );
-
-    void PostMessage(
-        int nMsg,
-        nint wParam,
-        nint lParam
-    );
-
-    bool ReplyMessage(
-        nint lResult
-    );
 }

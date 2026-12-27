@@ -6,6 +6,7 @@ using Momiji.Core.Window;
 namespace MomijiTest.Core.Window.UnitTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowClassManagerUnitTest
 {
     public WindowClassManagerUnitTest()
@@ -30,6 +31,10 @@ public partial class WindowClassManagerUnitTest
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
+            services.AddSingleton<IWindowMessageMapper, WindowMessageMapper>();
+            services.AddSingleton<IWindowFunction, WindowFunction>();
+            services.AddSingleton<IWindowMap, WindowMap>();
+            services.AddSingleton<IWindowCallStack, WindowCallStack>();
             services.AddSingleton<IDispatcherQueue, DispatcherQueue>();
             services.AddSingleton<IDispatcherQueueSynchronizationContext, DispatcherQueueSynchronizationContext>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
@@ -110,7 +115,7 @@ public partial class WindowClassManagerUnitTest
             manager.QueryWindowClass("BUTTON?", Momiji.Interop.User32.NativeMethods.WNDCLASSEX.CS.CLASSDC);
             Assert.Fail();
         }
-        catch (Exception e)
+        catch (Exception)
         {
             //OK
         }

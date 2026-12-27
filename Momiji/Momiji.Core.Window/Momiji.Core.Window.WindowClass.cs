@@ -18,7 +18,7 @@ internal interface IWindowClass : IDisposable
         string className
     );
 
-    void CallOriginalWindowProc(User32.HWND hwnd, IWindowManager.IMessage message);
+    void CallOriginalWindowProc(User32.HWND hwnd, IWindowFactory.IMessage message);
 }
 
 internal sealed partial class WindowClass : IWindowClass
@@ -213,7 +213,7 @@ internal sealed partial class WindowClass : IWindowClass
         }
     }
 
-    public void CallOriginalWindowProc(User32.HWND hwnd, IWindowManager.IMessage message)
+    public void CallOriginalWindowProc(User32.HWND hwnd, IWindowFactory.IMessage message)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 

@@ -26,7 +26,7 @@ public partial class UIThreadFactoryTest
         {
         }
 
-        public IWindowManager WindowManager => throw new NotImplementedException();
+        public IWindowFactory WindowFactory => throw new NotImplementedException();
 
         public event IUIThread.InactivatedEventHandler? OnInactivated;
 
@@ -45,7 +45,7 @@ public partial class UIThreadFactoryTest
         {
         }
 
-        public IWindowManager WindowManager => throw new NotImplementedException();
+        public IWindowFactory WindowFactory => throw new NotImplementedException();
 
         public event IUIThread.InactivatedEventHandler? OnInactivated;
 
@@ -66,7 +66,7 @@ public partial class UIThreadFactoryTest
         {
         }
 
-        public IWindowManager WindowManager => throw new NotImplementedException();
+        public IWindowFactory WindowFactory => throw new NotImplementedException();
 
         public event IUIThread.InactivatedEventHandler? OnInactivated;
 

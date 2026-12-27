@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
 using Momiji.Internal.Window;
@@ -8,19 +9,13 @@ namespace Momiji.Core.Window;
 
 internal interface IWindowMessageHandler
 {
-
-    internal delegate void WindowMessageEventHandler(User32.HWND hwnd, IWindowManager.IMessage message);
-    event WindowMessageEventHandler? OnWindowMessage;
-    internal delegate void OnThreadMessageEventHandler(IWindowManager.IMessage message);
-    event OnThreadMessageEventHandler? OnThreadMessage;
-
-    void DoWindowMessage(User32.HWND hwnd, IWindowManager.IMessage message);
-    void DoThreadMessage(IWindowManager.IMessage message);
+    void DoWindowMessage(User32.HWND hwnd, IWindowFactory.IMessage message);
+    void DoThreadMessage(IWindowFactory.IMessage message);
     void ThrowIfOccurredInWndProc();
 
 }
 
-internal sealed record class Message : IWindowManager.IMessage
+internal sealed record class Message : IWindowFactory.IMessage
 {
     public required int Msg
     {
@@ -69,24 +64,77 @@ internal sealed partial class WindowMessageHandler : IWindowMessageHandler
 {
     private readonly ILogger<WindowMessageHandler> _logger;
 
-    public event IWindowMessageHandler.WindowMessageEventHandler? OnWindowMessage;
-    public event IWindowMessageHandler.OnThreadMessageEventHandler? OnThreadMessage;
+    private readonly IWindowFunction _windowFunction;
+    private readonly IWindowMessageMapper _windowMessageMapper;
+    private readonly IDispatcherQueueSynchronizationContext _dispatcherQueueSynchronizationContext;
+    private readonly IWindowMap _windowMap;
+    private readonly IWindowCallStack _windowCallStack;
     private readonly ConcurrentStack<Exception> _wndProcExceptionStack = [];
 
     public WindowMessageHandler(
-        ILogger<WindowMessageHandler> logger
+        ILogger<WindowMessageHandler> logger,
+        IWindowFunction windowFunction,
+        IWindowMessageMapper windowMessageMapper,
+        IDispatcherQueueSynchronizationContext dispatcherQueueSynchronizationContext,
+        IWindowMap windowMap,
+        IWindowCallStack windowCallStack
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(windowFunction);
+        ArgumentNullException.ThrowIfNull(windowMessageMapper);
+        ArgumentNullException.ThrowIfNull(dispatcherQueueSynchronizationContext);
+        ArgumentNullException.ThrowIfNull(windowMap);
+        ArgumentNullException.ThrowIfNull(windowCallStack);
 
         _logger = logger;
+        _windowFunction = windowFunction;
+        _windowMessageMapper = windowMessageMapper;
+        _dispatcherQueueSynchronizationContext = dispatcherQueueSynchronizationContext;
+        _windowMap = windowMap;
+        _windowCallStack = windowCallStack;
     }
 
-    public void DoWindowMessage(User32.HWND hwnd, IWindowManager.IMessage message)
+    public void DoWindowMessage(User32.HWND hwnd, IWindowFactory.IMessage message)
     {
         try
         {
-            OnWindowMessage?.Invoke(hwnd, message);
+            _logger.LogWithMsg(LogLevel.Trace, "OnWindowMessage", hwnd, message, Environment.CurrentManagedThreadId);
+
+            using var switchContext = new DispatcherQueueSynchronizationContextScope(_dispatcherQueueSynchronizationContext, _logger);
+
+            _windowMessageMapper.TryGetValue(message.Msg, out var mapper);
+
+            try
+            {
+                WindowDebug.CheckDpiAwarenessContext(_logger, hwnd);
+
+                mapper?.InvokeWndProcBefore(hwnd, message);
+                if (message.Handled)
+                {
+                    return;
+                }
+
+                if (TryGetWindow(hwnd, out var window))
+                {
+                    //ウインドウに流す
+                    window.OnMessage(message);
+
+                    mapper?.InvokeWndProcAfter(window, message);
+                }
+                else
+                {
+                    _logger.LogWithMsg(LogLevel.Trace, "unkown window handle", hwnd, message, Environment.CurrentManagedThreadId);
+
+                    _windowFunction.DefWindowProc(hwnd, message);
+                }
+            }
+            catch (Exception)
+            {
+                //msgによってreturnを分ける
+                mapper?.InvokeWndProcError(hwnd, message);
+                throw;
+            }
         }
         catch (Exception e)
         {
@@ -95,11 +143,23 @@ internal sealed partial class WindowMessageHandler : IWindowMessageHandler
             _wndProcExceptionStack.Push(error);
         }
     }
-    public void DoThreadMessage(IWindowManager.IMessage message)
+
+    private bool TryGetWindow(User32.HWND hwnd, [MaybeNullWhen(false)] out IWindowInternal window)
     {
+        if (_windowMap.TryGetWindow(hwnd, out window))
+        {
+            return true;
+        }
+
+        return _windowCallStack.TryGetWindow(hwnd, out window);
+    }
+
+    public void DoThreadMessage(IWindowFactory.IMessage message)
+    {
+        _windowMessageMapper.TryGetValue(message.Msg, out var mapper);
         try
         {
-            OnThreadMessage?.Invoke(message);
+            mapper?.InvokeThreadMessage(message);
         }
         catch (Exception e)
         {

@@ -23,7 +23,7 @@ internal interface IWindowInternal : IWindow
 
     void Initialize(IParameter parameter);
     void Detatch();
-    void OnMessage(IWindowManager.IMessage message);
+    void OnMessage(IWindowFactory.IMessage message);
 }
 
 internal abstract class NativeWindowBase : IWindowInternal
@@ -32,7 +32,7 @@ internal abstract class NativeWindowBase : IWindowInternal
 
     public ILogger Logger { get; }
 
-    protected readonly IWindowMap _windowMap;
+    protected readonly IWindowManager _windowManager;
     protected readonly IWindowProcedure _windowProcedure;
 
     public IWindowFunction WindowFunction
@@ -46,7 +46,7 @@ internal abstract class NativeWindowBase : IWindowInternal
 
     internal NativeWindowBase(
         ILoggerFactory loggerFactory,
-        IWindowMap windowMap,
+        IWindowManager windowManager,
         IWindowFunction windowFunction,
         IWindowProcedure windowProcedure
     )
@@ -56,7 +56,7 @@ internal abstract class NativeWindowBase : IWindowInternal
         _loggerFactory = loggerFactory;
         Logger = _loggerFactory.CreateLogger<NativeWindow>();
 
-        _windowMap = windowMap;
+        _windowManager = windowManager;
 
         WindowFunction = windowFunction;
         _windowProcedure = windowProcedure;
@@ -89,69 +89,28 @@ internal abstract class NativeWindowBase : IWindowInternal
         return $"NativeWindow[HWND:{HWND}]";
     }
 
-    public abstract void OnMessage(IWindowManager.IMessage message);
+    public abstract void OnMessage(IWindowFactory.IMessage message);
 
     public async ValueTask<TResult> EnqueueAsync<TResult>(Func<IWindow, TResult> func)
     {
-        return await _windowMap.EnqueueAsync(func, this);
-    }
-
-    public nint SendMessage(
-        int nMsg,
-        nint wParam,
-        nint lParam
-    )
-    {
-        return WindowFunction.SendMessage(HWND, (uint)nMsg, wParam, lParam);
-    }
-
-    public void PostMessage(
-        int nMsg,
-        nint wParam,
-        nint lParam
-    )
-    {
-        WindowFunction.PostMessage(HWND, (uint)nMsg, wParam, lParam);
-    }
-
-    public bool ReplyMessage(
-        nint lResult
-    )
-    {
-        //TODO 何でもReplyMessageしてOKというわけではないので、チェックが要る？自己責任？（例：GetWindowTextでWM_GETTEXTが来たときの戻り値が期待値と異なってしまう）
-        var ret = User32.InSendMessageEx(nint.Zero);
-        if (Logger.IsEnabled(LogLevel.Trace))
-        {
-            Logger.LogWithLine(LogLevel.Trace, $"InSendMessageEx {ret:X}", Environment.CurrentManagedThreadId);
-        }
-        if ((ret & (0x00000008 | 0x00000001)) == 0x00000001) //ISMEX_SEND
-        {
-            Logger.LogWithLine(LogLevel.Trace, "ISMEX_SEND", Environment.CurrentManagedThreadId);
-            var ret2 = User32.ReplyMessage(lResult);
-            var errorCode = Marshal.GetLastPInvokeError();
-            if (Logger.IsEnabled(LogLevel.Trace))
-            {
-                Logger.LogWithHWndAndError(LogLevel.Trace, $"ReplyMessage {ret2}", HWND, errorCode, Environment.CurrentManagedThreadId);
-            }
-            return ret2;
-        }
-        return false;
+        return await _windowManager.EnqueueAsync(func, this);
     }
 }
 
 internal sealed partial class NativeWindow(
     ILoggerFactory loggerFactory,
-    IWindowMap windowMap,
+    IWindowManager windowManager,
     IWindowFunction windowFunction,
     IWindowProcedure windowProcedure,
-    IWindowClassManager windowClassManager
-) : NativeWindowBase(loggerFactory, windowMap, windowFunction, windowProcedure)
+    IWindowClassManager windowClassManager,
+    IWindowMessageHandler windowMessageHandler
+) : NativeWindowBase(loggerFactory, windowManager, windowFunction, windowProcedure)
 {
     internal static readonly Type Type = typeof(NativeWindow);
 
     private bool _disposed;
-    private IWindowManager.OnMessage? _onMessage;
-    private IWindowManager.OnMessage? _onMessageAfter;
+    private IWindowFactory.OnMessage? _onMessage;
+    private IWindowFactory.OnMessage? _onMessageAfter;
 
     private IWindowClass? WindowClass { get; set; }
 
@@ -182,7 +141,7 @@ internal sealed partial class NativeWindow(
 
     internal struct Parameter : IWindowInternal.IParameter
     {
-        public IWindowManager.CreateWindowParameter parameter;
+        public IWindowFactory.CreateWindowParameter parameter;
     }
 
     public override void Initialize(IWindowInternal.IParameter parameter)
@@ -201,31 +160,18 @@ internal sealed partial class NativeWindow(
         _onMessage = p.onMessage;
         _onMessageAfter = p.onMessageAfter;
 
-        CreateWindow(
-            p.windowTitle,
-            (User32.WS_EX)p.exStyle,
-            (User32.WS)p.style,
-            p.x,
-            p.y,
-            p.width,
-            p.height,
-            (p.parent as IWindowInternal)
-        );
+        CreateWindow(p);
     }
 
     private void CreateWindow(
-        string windowTitle,
-        User32.WS_EX exStyle,
-        User32.WS style,
-        int x,
-        int y,
-        int width,
-        int height,
-        IWindowInternal? parent = default
+        IWindowFactory.CreateWindowParameter p
     )
     {
         var hMenu = nint.Zero;
         var parentHWnd = User32.HWND.None;
+        var exStyle = (User32.WS_EX)p.exStyle;
+        var style = (User32.WS)p.style;
+        var parent = (p.parent as IWindowInternal);
 
         if (parent == null)
         {
@@ -235,27 +181,32 @@ internal sealed partial class NativeWindow(
         {
             parentHWnd = parent.HWND;
 
-            if (!User32.WS.NONE.Equals(style) && User32.WS.CHILD.HasFlag(style))
+            if (!User32.WS.NONE.Equals(exStyle) && User32.WS.CHILD.HasFlag(style))
             {
                 //WS_CHILDがあるときは、子ウインドウ識別子をセット
                 //TODO 自動でセットするのは良くないか？
-                hMenu = _windowMap.GenerateChildId(this);
+                hMenu = _windowManager.GenerateChildId(this);
             }
         }
 
         var handle = WindowFunction.CreateWindow(
             exStyle,
             WindowClass!.ClassName,
-            windowTitle,
+            p.windowTitle,
             style,
-            x,
-            y,
-            width,
-            height,
+            p.x,
+            p.y,
+            p.width,
+            p.height,
             parentHWnd,
             hMenu,
             WindowClass!.HInstance
         );
+
+        if (handle.Handle == User32.HWND.None.Handle)
+        {
+            windowMessageHandler.ThrowIfOccurredInWndProc();
+        }
 
         if (HWND.Handle == User32.HWND.None.Handle)
         {
@@ -273,7 +224,7 @@ internal sealed partial class NativeWindow(
         HWND = WindowFunction.DestroyWindow(HWND);
     }
 
-    public override void OnMessage(IWindowManager.IMessage message)
+    public override void OnMessage(IWindowFactory.IMessage message)
     {
         //TODO ここで同期コンテキスト？
         //TODO エラーの伝播
@@ -308,10 +259,10 @@ internal sealed partial class SubClassNativeWindow : NativeWindowBase
 
     internal SubClassNativeWindow(
         ILoggerFactory loggerFactory,
-        IWindowMap windowMap,
+        IWindowManager windowManager,
         IWindowFunction windowFunction,
         IWindowProcedure windowProcedure
-    ) : base(loggerFactory, windowMap, windowFunction, windowProcedure)
+    ) : base(loggerFactory, windowManager, windowFunction, windowProcedure)
     {
         //TODO UIAutomation
     }
@@ -374,7 +325,7 @@ internal sealed partial class SubClassNativeWindow : NativeWindowBase
         }
     }
 
-    public override void OnMessage(IWindowManager.IMessage message)
+    public override void OnMessage(IWindowFactory.IMessage message)
     {
         Logger.LogWithMsg(LogLevel.Trace, "OnMessage", HWND, message, Environment.CurrentManagedThreadId);
 
@@ -416,10 +367,10 @@ internal sealed partial class SubClassNativeWindow2 : NativeWindowBase
 
     internal SubClassNativeWindow2(
         ILoggerFactory loggerFactory,
-        IWindowMap windowMap,
+        IWindowManager windowManager,
         IWindowFunction windowFunction,
         IWindowProcedure windowProcedure
-    ) : base(loggerFactory, windowMap, windowFunction, windowProcedure)
+    ) : base(loggerFactory, windowManager, windowFunction, windowProcedure)
     {
         //TODO UIAutomation
 
@@ -466,7 +417,7 @@ internal sealed partial class SubClassNativeWindow2 : NativeWindowBase
             // _windowMapに入れることにするか？
         }
 
-        _uidSubclass = _windowMap.GenerateSubclassId();
+        _uidSubclass = _windowManager.GenerateSubclassId();
 
         var result =
             Comctl32.SetWindowSubclass(
@@ -507,7 +458,7 @@ internal sealed partial class SubClassNativeWindow2 : NativeWindowBase
         }
     }
 
-    public override void OnMessage(IWindowManager.IMessage message)
+    public override void OnMessage(IWindowFactory.IMessage message)
     {
         Logger.LogWithMsg(LogLevel.Trace, "OnMessage", HWND, message, Environment.CurrentManagedThreadId);
 

@@ -5,7 +5,7 @@ namespace Momiji.Interop.User32;
 internal static partial class NativeMethods
 {
     [StructLayout(LayoutKind.Sequential, Pack = 0)]
-    internal struct MSG
+    internal ref struct MSG
     {
         public HWND hwnd;
         public uint message;

@@ -30,8 +30,8 @@ internal sealed partial class UIThread : IUIThreadInternal
     private readonly IDispatcherQueue _dispatcherQueue;
     private readonly IDispatcherQueueTaskExecutor _dispatcherQueueTaskExecutor;
     private readonly IDispatcherQueueSynchronizationContext _dispatcherQueueSynchronizationContext;
-    private readonly IWindowManager _windowManager;
-    public IWindowManager WindowManager => _windowManager;
+    private readonly IWindowFactory _windowFactory;
+    public IWindowFactory WindowFactory => _windowFactory;
 
     private readonly IWindowDispatcher _windowDispatcher;
     private readonly IWindowFunction _windowFunction;
@@ -45,7 +45,7 @@ internal sealed partial class UIThread : IUIThreadInternal
         IDispatcherQueue dispatcherQueue,
         IDispatcherQueueTaskExecutor dispatcherQueueTaskExecutor,
         IDispatcherQueueSynchronizationContext dispatcherQueueSynchronizationContext,
-        IWindowManager windowManager,
+        IWindowFactory windowFactory,
         IWindowDispatcher windowDispatcher,
         IWindowFunction windowFunction,
         IOnUnhandledExceptionHandler onUnhandledExceptionHandler
@@ -57,7 +57,7 @@ internal sealed partial class UIThread : IUIThreadInternal
         ArgumentNullException.ThrowIfNull(dispatcherQueue);
         ArgumentNullException.ThrowIfNull(dispatcherQueueTaskExecutor);
         ArgumentNullException.ThrowIfNull(dispatcherQueueSynchronizationContext);
-        ArgumentNullException.ThrowIfNull(windowManager);
+        ArgumentNullException.ThrowIfNull(windowFactory);
         ArgumentNullException.ThrowIfNull(windowDispatcher);
         ArgumentNullException.ThrowIfNull(windowFunction);
         ArgumentNullException.ThrowIfNull(onUnhandledExceptionHandler);
@@ -74,7 +74,7 @@ internal sealed partial class UIThread : IUIThreadInternal
 
         _dispatcherQueueTaskExecutor = dispatcherQueueTaskExecutor;
         //RTWorkQueueManager = new(configuration, _loggerFactory);
-        _windowManager = windowManager;
+        _windowFactory = windowFactory;
         _windowDispatcher = windowDispatcher;
         _windowFunction = windowFunction;
 

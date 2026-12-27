@@ -7,6 +7,7 @@ using MomijiTest.Core.Window.UnitTest;
 namespace MomijiTest.Core.Window.IntegrationTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class DispatcherQueueIntegrationTest
 {
     public DispatcherQueueIntegrationTest()
@@ -380,7 +381,7 @@ public partial class DispatcherQueueIntegrationTest
             logger.LogInformation(e, $"Åöthread:[{Environment.CurrentManagedThreadId:X}] mainTcs await error");
             if (!error)
             {
-                Assert.Fail();
+                throw;
             }
         }
 

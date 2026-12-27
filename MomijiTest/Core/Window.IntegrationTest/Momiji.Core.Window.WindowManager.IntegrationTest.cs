@@ -7,6 +7,7 @@ using User32 = Momiji.Interop.User32.NativeMethods;
 namespace MomijiTest.Core.Window.IntegrationTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowManagerIntegrationTest
 {
     public WindowManagerIntegrationTest()
@@ -55,7 +56,7 @@ public partial class WindowManagerIntegrationTest
         public ValueTask<T> EnqueueAsync<T>(Func<IWindow, T> func) => throw new NotImplementedException();
         public void Dispose() => throw new NotImplementedException();
         public void Initialize(IWindowInternal.IParameter parameter) => throw new NotImplementedException();
-        public void OnMessage(IWindowManager.IMessage message) => throw new NotImplementedException();
+        public void OnMessage(IWindowFactory.IMessage message) => throw new NotImplementedException();
         public void PostMessage(int nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
         public bool ReplyMessage(nint lResult) => throw new NotImplementedException();
         public nint SendMessage(int nMsg, nint wParam, nint lParam) => throw new NotImplementedException();
@@ -81,13 +82,14 @@ public partial class WindowManagerIntegrationTest
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger<WindowManagerIntegrationTest>();
         var uiThreadActivator = host.Services.GetRequiredService<IUIThreadActivator>();
-        var windowManager = host.Services.GetRequiredService<IWindowManager>();
+        var windowFactory = host.Services.GetRequiredService<IWindowFactory>();
         var shutdown = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
+        var windowDispatcher = host.Services.GetRequiredService<IWindowDispatcher>();
 
         //‹N“®
         using var active = uiThreadActivator.Activate();
 
-        var window = await windowManager.CreateWindowAsync(new() { 
+        var window = await windowFactory.CreateWindowAsync(new() { 
             onMessage = (sender, message) => {
                 if (message.Msg == 0)
                 {

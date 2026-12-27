@@ -29,6 +29,10 @@ internal interface IWindowFunction
         nint lParam
     );
 
+    bool ReplyMessage(
+        nint lResult
+    );
+
     User32.HWND CreateWindow(
         User32.WS_EX dwExStyle,
         nint lpszClassName,
@@ -76,26 +80,36 @@ internal interface IWindowFunction
         uint handleCount,
         PinnedBuffer<nint[]> waitHandlesPin
     );
+
+    void DefWindowProc(
+        User32.HWND hwnd,
+        IWindowFactory.IMessage message
+    );
+    
+    void TranslateMessage(
+        ref User32.MSG msg
+    );
+
+    void DispatchMessage(
+        ref User32.MSG msg
+    );
 }
 
 internal sealed partial class WindowFunction : IWindowFunction
 {
     private readonly ILogger<WindowFunction> _logger;
     private readonly IUIThreadActivator _uiThreadActivator;
-    private readonly IWindowMessageHandler _windowMessageHandler;
+
     public WindowFunction(
         ILogger<WindowFunction> logger,
-        IUIThreadActivator uiThreadActivator,
-        IWindowMessageHandler windowMessageHandler
+        IUIThreadActivator uiThreadActivator
     )
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(uiThreadActivator);
-        ArgumentNullException.ThrowIfNull(windowMessageHandler);
 
         _logger = logger;
         _uiThreadActivator = uiThreadActivator;
-        _windowMessageHandler = windowMessageHandler;
     }
 
     public void Setup()
@@ -248,6 +262,30 @@ internal sealed partial class WindowFunction : IWindowFunction
         }
     }
 
+    public bool ReplyMessage(
+        nint lResult
+    )
+    {
+        //TODO 何でもReplyMessageしてOKというわけではないので、チェックが要る？自己責任？（例：GetWindowTextでWM_GETTEXTが来たときの戻り値が期待値と異なってしまう）
+        var ret = User32.InSendMessageEx(nint.Zero);
+        if (_logger.IsEnabled(LogLevel.Trace))
+        {
+            _logger.LogWithLine(LogLevel.Trace, $"InSendMessageEx {ret:X}", Environment.CurrentManagedThreadId);
+        }
+        if ((ret & (0x00000008 | 0x00000001)) == 0x00000001) //ISMEX_SEND
+        {
+            _logger.LogWithLine(LogLevel.Trace, "ISMEX_SEND", Environment.CurrentManagedThreadId);
+            var ret2 = User32.ReplyMessage(lResult);
+            var errorCode = Marshal.GetLastPInvokeError();
+            if (_logger.IsEnabled(LogLevel.Trace))
+            {
+                _logger.LogWithError(LogLevel.Trace, $"ReplyMessage {ret2}", errorCode, Environment.CurrentManagedThreadId);
+            }
+            return ret2;
+        }
+        return false;
+    }
+
     internal readonly ref struct SwitchThreadDpiHostingBehaviorMixedRAII
     {
         private readonly ILogger _logger;
@@ -328,13 +366,9 @@ internal sealed partial class WindowFunction : IWindowFunction
             var error = new Win32Exception(lastError);
             _logger.LogWithHWndAndError(LogLevel.Error, "CreateWindowEx result", hWindow, error.ToString(), Environment.CurrentManagedThreadId);
 
-            _windowMessageHandler.ThrowIfOccurredInWndProc();
             throw error;
         }
-        else
-        {
-            _logger.LogWithHWnd(LogLevel.Trace, "CreateWindowEx ok", hWindow, Environment.CurrentManagedThreadId);
-        }
+        _logger.LogWithHWnd(LogLevel.Trace, "CreateWindowEx ok", hWindow, Environment.CurrentManagedThreadId);
 
         var behavior = User32.GetWindowDpiHostingBehavior(hWindow);
         if (_logger.IsEnabled(LogLevel.Trace))
@@ -582,6 +616,61 @@ internal sealed partial class WindowFunction : IWindowFunction
             0x04FF, //QS_ALLINPUT
             0x0004 //MWMO_INPUTAVAILABLE
         );
+    }
 
+    public void DefWindowProc(
+        User32.HWND hwnd,
+        IWindowFactory.IMessage message
+    )
+    {
+        var isWindowUnicode = User32.IsWindowUnicode(hwnd);
+
+        _logger.LogWithMsg(LogLevel.Trace, "DefWindowProc", hwnd, message, Environment.CurrentManagedThreadId);
+        message.Result = isWindowUnicode
+            ? User32.DefWindowProcW(hwnd, (uint)message.Msg, message.WParam, message.LParam)
+            : User32.DefWindowProcA(hwnd, (uint)message.Msg, message.WParam, message.LParam)
+            ;
+        message.Handled = true;
+        var error = Marshal.GetLastPInvokeError();
+        if (_logger.IsEnabled(LogLevel.Trace))
+        {
+            _logger.LogWithMsgAndError(LogLevel.Trace, "DefWindowProc result", hwnd, message, error.ToString(), Environment.CurrentManagedThreadId);
+        }
+    }
+
+    public void TranslateMessage(
+        ref User32.MSG msg
+    )
+    {
+        _logger.LogWithHWnd(LogLevel.Trace, "TranslateMessage", msg.hwnd, Environment.CurrentManagedThreadId);
+        var result = User32.TranslateMessage(ref msg);
+        var lastError = Marshal.GetLastPInvokeError();
+
+        if (_logger.IsEnabled(LogLevel.Trace))
+        {
+            _logger.LogWithHWndAndError(LogLevel.Trace, $"TranslateMessage [{result:X}]", msg.hwnd, lastError, Environment.CurrentManagedThreadId);
+        }
+    }
+
+    public void DispatchMessage(
+        ref User32.MSG msg
+    )
+    {
+        var isWindowUnicode = User32.IsWindowUnicode(msg.hwnd);
+        if (_logger.IsEnabled(LogLevel.Trace))
+        {
+            _logger.LogWithHWnd(LogLevel.Trace, $"IsWindowUnicode [{isWindowUnicode}]", msg.hwnd, Environment.CurrentManagedThreadId);
+        }
+
+        _logger.LogWithHWnd(LogLevel.Trace, "DispatchMessage", msg.hwnd, Environment.CurrentManagedThreadId);
+        var result = isWindowUnicode
+                    ? User32.DispatchMessageW(ref msg)
+                    : User32.DispatchMessageA(ref msg)
+                    ;
+        var lastError = Marshal.GetLastPInvokeError();
+        if (_logger.IsEnabled(LogLevel.Trace))
+        {
+            _logger.LogWithHWndAndError(LogLevel.Trace, $"DispatchMessage [{result:X}]", msg.hwnd, lastError, Environment.CurrentManagedThreadId);
+        }
     }
 }

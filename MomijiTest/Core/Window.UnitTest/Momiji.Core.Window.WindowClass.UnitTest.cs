@@ -8,6 +8,7 @@ using User32 = Momiji.Interop.User32.NativeMethods;
 namespace MomijiTest.Core.Window.UnitTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowClassUnitTest
 {
     public WindowClassUnitTest()
@@ -32,6 +33,10 @@ public partial class WindowClassUnitTest
             services.AddSingleton<IUIThreadActivator, UIThreadActivator>();
             services.AddSingleton<IOnUnhandledExceptionHandler, OnUnhandledExceptionHandler>();
             services.AddSingleton<IWindowMessageHandler, WindowMessageHandler>();
+            services.AddSingleton<IWindowMessageMapper, WindowMessageMapper>();
+            services.AddSingleton<IWindowFunction, WindowFunction>();
+            services.AddSingleton<IWindowMap, WindowMap>();
+            services.AddSingleton<IWindowCallStack, WindowCallStack>();
             services.AddSingleton<IDispatcherQueue, DispatcherQueue>();
             services.AddSingleton<IDispatcherQueueSynchronizationContext, DispatcherQueueSynchronizationContext>();
             services.AddSingleton<IWindowProcedure, WindowProcedure>();
@@ -180,7 +185,7 @@ public partial class WindowClassUnitTest
         }
     }
 
-    private sealed record class Message : IWindowManager.IMessage
+    private sealed record class Message : IWindowFactory.IMessage
     {
         public required int Msg
         {

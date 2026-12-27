@@ -10,6 +10,7 @@ using User32 = Momiji.Interop.User32.NativeMethods;
 namespace MomijiTest.Core.Window.UnitTest;
 
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public partial class WindowManagerUnitTest
 {
     public WindowManagerUnitTest()
@@ -44,7 +45,10 @@ public partial class WindowManagerUnitTest
             services.AddSingleton<IWindowClass, DummyWindowClass>();
             services.AddSingleton<IWindowClassManager, DummyWindowClassManager>();
             services.AddSingleton<IWindowManager, WindowManager>();
+            services.AddSingleton<IWindowFactoryInternal, WindowFactoryInternal>();
             services.AddSingleton<IWindowMap, WindowMap>();
+            services.AddSingleton<IWindowMessageMapper, WindowMessageMapper>();
+            services.AddSingleton<IWindowCallStack, WindowCallStack>();
             services.AddKeyedTransient<IWindowInternal, NativeWindow>(NativeWindow.Type);
 
         });
@@ -105,6 +109,10 @@ public partial class WindowManagerUnitTest
         public uint MsgWaitForMultipleObjectsEx(uint handleCount, PinnedBuffer<nint[]> waitHandlesPin) => throw new NotImplementedException();
         User32.HWND IWindowFunction.DestroyWindow(User32.HWND hwnd) => throw new NotImplementedException();
         bool IWindowFunction.IsCurrentThreadWindow(User32.HWND hwnd) => throw new NotImplementedException();
+        void IWindowFunction.DefWindowProc(User32.HWND hwnd, IWindowFactory.IMessage message) => throw new NotImplementedException();
+        void IWindowFunction.TranslateMessage(ref User32.MSG msg) => throw new NotImplementedException();
+        void IWindowFunction.DispatchMessage(ref User32.MSG msg) => throw new NotImplementedException();
+        bool IWindowFunction.ReplyMessage(nint lResult) => throw new NotImplementedException();
     }
 
     private partial class DummyWindowClass : IWindowClass
@@ -113,7 +121,7 @@ public partial class WindowManagerUnitTest
 
         public nint HInstance => nint.Zero;
 
-        public void CallOriginalWindowProc(User32.HWND hwnd, IWindowManager.IMessage message) => throw new NotImplementedException();
+        public void CallOriginalWindowProc(User32.HWND hwnd, IWindowFactory.IMessage message) => throw new NotImplementedException();
         public void Dispose() => throw new NotImplementedException();
         public void Initialize(User32.WNDCLASSEX.CS classStyle, string className) => throw new NotImplementedException();
     }
@@ -148,10 +156,10 @@ public partial class WindowManagerUnitTest
         using var host = Setup();
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger<WindowManagerUnitTest>();
-        var windowManager = host.Services.GetRequiredService<IWindowManager>();
+        var windowFactory = host.Services.GetRequiredService<IWindowFactory>();
         var shutdown = host.Services.GetRequiredService<IUIThreadShutdownCoodinator>();
 
-        var window = await windowManager.CreateWindowAsync(new() { 
+        var window = await windowFactory.CreateWindowAsync(new() { 
             onMessage = (sender, message) => {
                 if (message.Msg == 0)
                 {

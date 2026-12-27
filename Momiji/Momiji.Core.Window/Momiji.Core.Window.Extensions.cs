@@ -9,15 +9,61 @@ public static class IUIThreadExtensions
 {
     public static async ValueTask<IWindow> CreateWindowAsync(
         this IUIThread uiThread,
-        IWindowManager.CreateWindowParameter parameter
+        IWindowFactory.CreateWindowParameter parameter
     )
     {
-        return await uiThread.WindowManager.CreateWindowAsync(parameter);
+        return await uiThread.WindowFactory.CreateWindowAsync(parameter);
     }
 }
 
 public static class IWindowExtensions
 {
+    public static nint SendMessage(
+        this IWindow window,
+        int nMsg,
+        nint wParam,
+        nint lParam
+    )
+    {
+        var window_ = (IWindowInternal)window;
+
+        return window_.WindowFunction.SendMessage(
+            window_.HWND,
+            (uint)nMsg,
+            wParam,
+            lParam
+        );
+    }
+
+    public static void PostMessage(
+        this IWindow window,
+        int nMsg,
+        nint wParam,
+        nint lParam
+    )
+    {
+        var window_ = (IWindowInternal)window;
+
+        window_.WindowFunction.PostMessage(
+            window_.HWND,
+            (uint)nMsg,
+            wParam,
+            lParam
+        );
+    }
+
+    public static void ReplyMessage(
+        this IWindow window,
+        nint lResult
+    )
+    {
+        var window_ = (IWindowInternal)window;
+
+        window_.WindowFunction.ReplyMessage(
+            lResult
+        );
+    }
+
     public static nint Close(
         this IWindow window
     )
@@ -38,16 +84,20 @@ public static class IWindowExtensions
         bool repaint
     )
     {
+
         return await window.EnqueueAsync(
             (window) =>
-            ((IWindowInternal)window).WindowFunction.MoveWindow(
-                ((IWindowInternal)window).HWND,
-                x,
-                y,
-                width,
-                height,
-                repaint
-            )
+            {
+                var window_ = (IWindowInternal)window;
+                return window_.WindowFunction.MoveWindow(
+                    window_.HWND,
+                    x,
+                    y,
+                    width,
+                    height,
+                    repaint
+                );
+            }
         );
     }
 
@@ -59,10 +109,13 @@ public static class IWindowExtensions
     {
         return await window.EnqueueAsync(
             (window) =>
-            ((IWindowInternal)window).WindowFunction.ShowWindow(
-                ((IWindowInternal)window).HWND,
-                cmdShow
-            )
+            {
+                var window_ = (IWindowInternal)window;
+                return window_.WindowFunction.ShowWindow(
+                    window_.HWND,
+                    cmdShow
+                );
+            }
         );
     }
 
@@ -74,10 +127,13 @@ public static class IWindowExtensions
     {
         return await window.EnqueueAsync(
             (window) =>
-            ((IWindowInternal)window).WindowFunction.SetWindowStyle(
-                ((IWindowInternal)window).HWND,
-                style
-            )
+            {
+                var window_ = (IWindowInternal)window;
+                return window_.WindowFunction.SetWindowStyle(
+                    window_.HWND,
+                    style
+                );
+            }
         );
     }
 }
@@ -160,15 +216,16 @@ public static class IHostBuilderExtensions
             services.AddScoped<IDispatcherQueueSynchronizationContext, DispatcherQueueSynchronizationContext>();
             services.AddScoped<IDispatcherQueueTaskExecutor, DispatcherQueueTaskExecutor>();
             services.AddScoped<IWindowMap, WindowMap>();
+            services.AddScoped<IWindowCallStack, WindowCallStack>();
             services.AddScoped<IWindowManager, WindowManager>();
             services.AddScoped<IWindowMessageHandler, WindowMessageHandler>();
+            services.AddScoped<IWindowMessageMapper, WindowMessageMapper>();
             services.AddScoped<IWindowDispatcher, WindowDispatcher>();
             services.AddScoped<IWindowFunction, WindowFunction>();
             services.AddScoped<IWindowFactory, WindowFactory>();
+            services.AddScoped<IWindowFactoryInternal, WindowFactoryInternal>();
             services.AddScoped<IWindowClassManager, WindowClassManager>();
             services.AddScoped<IWindowProcedure, WindowProcedure>();
-
-            services.AddTransient<IWindowClass, WindowClass>();
         });
     }
 
